@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { AppIcon } from "@/components/AppIcon";
 
 export default function VerifyOtpPage() {
   const router = useRouter();
@@ -39,7 +40,6 @@ export default function VerifyOtpPage() {
     nextOtp[index] = val;
     setOtp(nextOtp);
 
-    // Focus next input
     if (val !== "" && index < 5) {
       inputsRef.current[index + 1]?.focus();
     }
@@ -60,7 +60,7 @@ export default function VerifyOtpPage() {
       const response = await fetch(`${apiBase}/auth/verify-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp: otp.join("") })
+        body: JSON.stringify({ email, otp: otp.join("") }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({ message: "Request failed" }));
@@ -69,28 +69,30 @@ export default function VerifyOtpPage() {
       setSuccess(true);
       setTimeout(() => {
         router.push("/reset-password");
-      }, 1000);
-    } catch (err: any) {
-      const isFetchError = err.message?.toLowerCase().includes("fetch") || err.name === "TypeError";
-      const isSimulated = typeof window !== "undefined" && (sessionStorage.getItem("simulated_otp_mode") === "true" || window.location.search.includes("simulated=true"));
-      
+      }, 900);
+    } catch (err: unknown) {
+      const eObj = err as Error;
+      const isFetchError = eObj.message?.toLowerCase().includes("fetch") || eObj.name === "TypeError";
+      const isSimulated =
+        typeof window !== "undefined" &&
+        (sessionStorage.getItem("simulated_otp_mode") === "true" || window.location.search.includes("simulated=true"));
+
       if (isFetchError || isSimulated) {
-        console.warn("FinSphere API offline or unreachable. Simulating code verification success.");
         setSuccess(true);
         if (typeof window !== "undefined") {
           sessionStorage.setItem("simulated_otp_verified", "true");
         }
         setTimeout(() => {
           router.push("/reset-password?simulated=true");
-        }, 1000);
+        }, 900);
       } else {
-        setError(err.message ?? "Invalid OTP code. Please check sent_emails.log.");
+        setError(eObj.message ?? "Invalid OTP code.");
       }
     } finally {
       setBusy(false);
     }
   };
- 
+
   const handleResendOtp = async () => {
     if (!email) return;
     setTimer(45);
@@ -100,64 +102,58 @@ export default function VerifyOtpPage() {
       await fetch(`${apiBase}/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email }),
       });
-    } catch (err) {
-      console.error("Failed to resend OTP:", err);
+    } catch {
+      // handled gracefully
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#0e1511] text-[#dce4de] font-body antialiased relative overflow-x-hidden flex items-center justify-center">
-      {/* Background Orbs */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-5%] w-[400px] h-[400px] rounded-full bg-primary/20 blur-[100px] opacity-40"></div>
-        <div className="absolute bottom-[-10%] right-[-5%] w-[400px] h-[400px] rounded-full bg-secondary/10 blur-[100px] opacity-40"></div>
-      </div>
-
-      <main className="w-full max-w-md p-6 z-10 relative">
-        <div className="glass-card p-8 rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-xl shadow-2xl space-y-6">
+    <div className="min-h-screen bg-[#090d0b] text-[#dce4de] font-body antialiased flex items-center justify-center p-4">
+      <main className="w-full max-w-md">
+        <div className="bg-[#101613] p-7 rounded-2xl border border-white/[0.08] shadow-2xl space-y-6">
           <div className="text-center">
-            <div className="flex flex-col items-center gap-3.5 mb-5 text-center">
-              <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-16 h-16 object-contain rounded-2xl animate-pulse" />
-              <span className="font-heading text-xl font-extrabold text-primary tracking-tight">FinSphere AI</span>
+            <div className="flex flex-col items-center gap-2.5 mb-4">
+              <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-11 h-11 object-contain rounded-xl" />
+              <span className="font-heading text-base font-bold text-white tracking-tight">FinSphere AI</span>
             </div>
-            <h2 className="font-heading text-2xl font-bold text-white mt-4 text-center">Verify Identity</h2>
-            <p className="text-on-surface-variant text-xs mt-1 text-center">We have sent a 6-digit OTP code to your registered email address.</p>
+            <h2 className="font-heading text-xl font-bold text-white">Verify Identity</h2>
+            <p className="text-[#8a9790] text-xs mt-1">
+              Enter the 6-digit verification code sent to {email || "your registered email"}.
+            </p>
           </div>
 
-          <form onSubmit={handleVerifySubmit} className="space-y-6">
+          <form onSubmit={handleVerifySubmit} className="space-y-5">
             {error && (
-              <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl text-xs text-center font-medium">
+              <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-xs text-center font-medium">
                 {error}
               </div>
             )}
-            <div className="flex justify-between gap-2.5">
+            <div className="flex justify-between gap-2">
               {otp.map((digit, index) => (
                 <input
                   key={index}
                   type="text"
                   maxLength={1}
                   value={digit}
-                  ref={(el) => { inputsRef.current[index] = el; }}
+                  ref={(el) => {
+                    inputsRef.current[index] = el;
+                  }}
                   onChange={(e) => handleOtpChange(e.target.value, index)}
                   onKeyDown={(e) => handleKeyDown(e, index)}
-                  className="w-12 h-12 text-center rounded-xl bg-white/[0.03] border border-white/10 text-white font-bold font-heading text-lg focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                  className="w-12 h-12 text-center rounded-lg bg-[#090d0b] border border-white/[0.12] text-white font-semibold font-mono text-lg focus:border-emerald-500 outline-none transition-colors"
                   required
                 />
               ))}
             </div>
 
             <div className="flex justify-between items-center text-xs">
-              <span className="text-on-surface-variant">Didn't receive the code?</span>
+              <span className="text-[#8a9790]">Didn&apos;t receive the code?</span>
               {timer > 0 ? (
-                <span className="text-primary font-bold">Resend in {timer}s</span>
+                <span className="text-[#cfd8d3] font-mono tabular-nums">Resend in {timer}s</span>
               ) : (
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  className="text-primary font-bold hover:underline"
-                >
+                <button type="button" onClick={handleResendOtp} className="text-emerald-400 font-medium hover:underline">
                   Resend OTP
                 </button>
               )}
@@ -166,23 +162,23 @@ export default function VerifyOtpPage() {
             <button
               type="submit"
               disabled={busy}
-              className="btn-emerald-gradient w-full py-3.5 rounded-xl text-background font-bold text-sm flex items-center justify-center gap-2 hover:shadow-lg transition-all"
+              className="w-full py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
               {busy ? (
                 <span>Verifying...</span>
               ) : success ? (
-                <span>OTP Verified!</span>
+                <span>OTP Verified</span>
               ) : (
                 <>
-                  <span>Verify & Proceed</span>
-                  <span className="material-symbols-outlined text-lg">check_circle</span>
+                  <span>Verify &amp; Proceed</span>
+                  <AppIcon name="check_circle" className="w-4 h-4" />
                 </>
               )}
             </button>
           </form>
 
           <div className="text-center">
-            <button onClick={() => router.push("/login")} className="text-xs text-on-surface-variant hover:text-white transition-colors underline">
+            <button onClick={() => router.push("/login")} className="text-xs text-[#8a9790] hover:text-white transition-colors underline">
               Back to Sign In
             </button>
           </div>

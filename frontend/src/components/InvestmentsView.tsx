@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { currency } from "@/lib/utils";
 import type { Investment, InvestmentType } from "@/shared";
+import { AppIcon } from "./AppIcon";
 
 interface InvestmentsViewProps {
   investments: Investment[];
@@ -12,67 +13,68 @@ interface InvestmentsViewProps {
   onDiversify?: () => void;
 }
 
-const TOP_HOLDINGS = [
+const MARKET_WATCHLIST = [
   {
-    symbol: "AAPL",
-    name: "Apple Inc (AAPL)",
+    symbol: "NIFTYBEES",
+    name: "Nippon India Nifty 50 BeES",
     assetType: "Stock" as const,
-    category: "Technology • Large Cap",
-    lastPrice: "₹182.52",
-    dayChange: "+₹3.12 (1.8%)",
-    returnsValuation: "+₹12,450.00",
-    bg: "bg-zinc-700",
-    avatar: "A",
-    imgUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuAHdykhZk8EcoLY7o17h7xvG74jTO7k8aMwj4rhQrZptWRYJ9nNpg_25m9Dm5t6eKWUwAmkilbn68n8XwyhjjwSifdzSUTEeDvMb17lLiuAUwCA3oxXaTf9YN27-3elnB0LhVjXxhfUfMMR2h597aqP1Vxq8a1qNW1UN-dbujMKq-xKrdWE6APLBi7DFwJASYKOvnMyj3NGT-o_nL0-nAVHu8GvKYokPJ3OIKwzBDovKuTP4jZp3nkwwVuQk0R6i7fWQaZkgvweTM-C"
-  },
-  {
-    symbol: "NVDA",
-    name: "Nvidia Corp (NVDA)",
-    assetType: "Stock" as const,
-    category: "Semiconductors • High Growth",
-    lastPrice: "₹460.18",
-    dayChange: "+₹12.45 (2.7%)",
-    returnsValuation: "+₹42,100.00",
-    bg: "bg-emerald-700",
-    avatar: "N",
-    imgUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBJwGH4yj86PhtEpNL93cLx-kf__7MYGSGl4Eahy1WxL413yfFwcIxG3F8O7jWpVE1nlSHtmsnDsgX0GGnqxD4R3WKVk84hulA1FTJXQOJHkeEAbyO7dRhHX_elBq77pZd3RGcHXV5FrO_xV530_kBIKc4CE8X4JumBHVsm0G7RATKbZAV8ubbhwf3yzJy_En9yNprs4XX2sTBLx0Q76QrulPgvOo5lk82KgGWjKY0LmRW3ci1Q24V4qfqDkeRFUk1mHxN_il7zi_6s"
-  },
-  {
-    symbol: "MSFT",
-    name: "Microsoft Corp (MSFT)",
-    assetType: "Stock" as const,
-    category: "Technology • Large Cap",
-    lastPrice: "₹415.50",
-    dayChange: "+₹4.20 (1.0%)",
-    returnsValuation: "+₹18,200.00",
-    bg: "bg-blue-600",
-    avatar: "M"
+    category: "Index ETF · Large Cap",
+    lastPrice: "₹268.40",
+    dayChange: "+₹2.85 (+1.07%)",
+    benchmark1Y: "+16.4% 1Y",
+    avatar: "NB",
   },
   {
     symbol: "RELIANCE",
-    name: "Reliance Industries (RELIANCE)",
+    name: "Reliance Industries Ltd",
     assetType: "Stock" as const,
-    category: "Energy & Retail • Conglomerate",
-    lastPrice: "₹2,450.00",
-    dayChange: "-₹15.30 (-0.6%)",
-    returnsValuation: "+₹8,900.00",
-    bg: "bg-orange-600",
-    avatar: "R"
+    category: "Energy & Digital · Nifty 50",
+    lastPrice: "₹1,284.50",
+    dayChange: "+₹14.20 (+1.12%)",
+    benchmark1Y: "+14.8% 1Y",
+    avatar: "RL",
   },
   {
     symbol: "HDFCBANK",
-    name: "HDFC Bank (HDFCBANK)",
+    name: "HDFC Bank Ltd",
     assetType: "Stock" as const,
-    category: "Finance • Banking Leader",
-    lastPrice: "₹1,610.25",
-    dayChange: "+₹8.50 (0.5%)",
-    returnsValuation: "+₹11,400.00",
-    bg: "bg-blue-800",
-    avatar: "H"
-  }
+    category: "Private Banking · Nifty 50",
+    lastPrice: "₹1,742.15",
+    dayChange: "+₹9.40 (+0.54%)",
+    benchmark1Y: "+11.2% 1Y",
+    avatar: "HD",
+  },
+  {
+    symbol: "TCS",
+    name: "Tata Consultancy Services",
+    assetType: "Stock" as const,
+    category: "IT Services · Large Cap",
+    lastPrice: "₹4,118.00",
+    dayChange: "-₹18.50 (-0.45%)",
+    benchmark1Y: "+13.5% 1Y",
+    avatar: "TC",
+  },
+  {
+    symbol: "GOLDBEES",
+    name: "Nippon India Gold BeES ETF",
+    assetType: "Gold" as const,
+    category: "Bullion ETF · Inflation Hedge",
+    lastPrice: "₹61.90",
+    dayChange: "+₹0.48 (+0.78%)",
+    benchmark1Y: "+22.6% 1Y",
+    avatar: "GB",
+  },
 ];
 
-export default function InvestmentsView({ investments, onOpenAddModal, onBuyHolding, onDeleteInvestment, onDiversify }: InvestmentsViewProps) {
+const ALLOCATION_COLORS = ["#10b981", "#38bdf8", "#f59e0b", "#a78bfa", "#f87171"];
+
+export default function InvestmentsView({
+  investments,
+  onOpenAddModal,
+  onBuyHolding,
+  onDeleteInvestment,
+  onDiversify,
+}: InvestmentsViewProps) {
   const investedVal = investments.reduce((acc, i) => acc + i.investedAmount, 0);
   const currentVal = investments.reduce((acc, i) => acc + i.currentValue, 0);
   const profitVal = currentVal - investedVal;
@@ -82,11 +84,38 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
   const [buyAmount, setBuyAmount] = useState("10000");
   const [buying, setBuying] = useState(false);
 
+  const allocationSegments = useMemo(() => {
+    const byType = investments.reduce<Record<string, number>>((acc, item) => {
+      acc[item.assetType] = (acc[item.assetType] || 0) + item.currentValue;
+      return acc;
+    }, {});
+    const total = Object.values(byType).reduce((s, v) => s + v, 0);
+    let offset = 0;
+    return Object.entries(byType)
+      .sort((a, b) => b[1] - a[1])
+      .map(([type, value], idx) => {
+        const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+        const dashOffset = -offset;
+        offset += pct;
+        return {
+          type,
+          value,
+          pct,
+          dashOffset,
+          color: ALLOCATION_COLORS[idx % ALLOCATION_COLORS.length]!,
+        };
+      });
+  }, [investments]);
+
+  const topHolding = [...investments].sort((a, b) => b.currentValue - a.currentValue)[0];
+  const topWeightPct =
+    topHolding && currentVal > 0 ? Math.round((topHolding.currentValue / currentVal) * 100) : 0;
+
   const handleConfirmBuy = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!buyModal || !onBuyHolding) return;
     const amount = Number(buyAmount);
-    if (isNaN(amount) || amount <= 0) return;
+    if (Number.isNaN(amount) || amount <= 0) return;
     setBuying(true);
     try {
       await onBuyHolding(buyModal.name, buyModal.assetType, amount);
@@ -99,165 +128,192 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
   return (
     <div className="space-y-6">
       {/* View Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-2">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
         <div>
-          <h2 className="font-display-lg text-4xl font-extrabold tracking-tight text-white">Investments</h2>
-          <p className="text-on-surface-variant text-base mt-1">Real-time asset tracking and AI-driven growth forecasting.</p>
+          <h2 className="font-heading text-2xl md:text-3xl font-semibold tracking-tight text-white">Investments</h2>
+          <p className="text-[#8a9790] text-sm mt-1">
+            Live holdings valuation, asset-class allocation, and equity ETF order execution.
+          </p>
         </div>
-        <div className="flex gap-4 self-end">
-          <button
-            onClick={onOpenAddModal}
-            className="btn-emerald-gradient px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:shadow-lg transition-all text-xs"
-          >
-            <span className="material-symbols-outlined text-sm">add</span>
-            <span>New SIP / Asset</span>
-          </button>
-        </div>
+        <button
+          onClick={onOpenAddModal}
+          className="px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold flex items-center gap-1.5 transition-colors text-xs self-start md:self-auto"
+        >
+          <AppIcon name="add" className="w-4 h-4" />
+          <span>New SIP / Asset</span>
+        </button>
       </div>
 
-      {/* Top Summary Blocks */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Portfolio Value Summary */}
-        <div className="lg:col-span-2 glass-card rounded-3xl p-6 relative overflow-hidden group">
+      {/* Top Portfolio Overview + Real Allocation */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 bg-[#101613] border border-white/[0.07] rounded-xl p-6 flex flex-col justify-between">
           <div className="flex justify-between items-start mb-6">
             <div>
-              <p className="text-on-surface-variant text-xs uppercase tracking-wider font-semibold mb-1">
-                Total Investment Value
-              </p>
+              <p className="text-[#8a9790] text-xs font-medium mb-1">Total Portfolio Valuation</p>
               <div className="flex items-baseline gap-3">
-                <h3 className="font-display-lg text-3xl font-extrabold text-on-surface">
-                  {currency(currentVal)}
-                </h3>
-                <span className="text-primary bg-primary/10 px-3 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 pulsing-glow">
-                  <span className="material-symbols-outlined text-sm">{profitVal >= 0 ? "arrow_upward" : "arrow_downward"}</span>
-                  {profitVal >= 0 ? "+" : ""}{growthPct.toFixed(1)}%
+                <h3 className="font-heading text-3xl font-semibold text-white tabular-nums">{currency(currentVal)}</h3>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 tabular-nums ${
+                    profitVal >= 0 ? "text-emerald-400 bg-emerald-500/10" : "text-red-400 bg-red-500/10"
+                  }`}
+                >
+                  <AppIcon name={profitVal >= 0 ? "arrow_upward" : "arrow_downward"} className="w-3.5 h-3.5" />
+                  {profitVal >= 0 ? "+" : ""}
+                  {growthPct.toFixed(1)}%
                 </span>
               </div>
             </div>
-            <div className="p-3 bg-primary/10 rounded-2xl text-primary">
-              <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>
-                account_balance
-              </span>
+            <div className="p-2.5 bg-white/[0.04] border border-white/[0.06] rounded-lg text-emerald-400">
+              <AppIcon name="account_balance" className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10 text-xs">
+          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/[0.06] text-xs tabular-nums">
             <div>
-              <p className="text-on-surface-variant uppercase font-semibold text-[10px] mb-0.5">Invested Amount</p>
-              <p className="font-bold text-sm text-on-surface">{currency(investedVal)}</p>
+              <p className="text-[#7f8c85] text-[11px] mb-1">Cost Basis</p>
+              <p className="font-semibold text-sm text-white">{currency(investedVal)}</p>
             </div>
             <div>
-              <p className="text-on-surface-variant uppercase font-semibold text-[10px] mb-0.5">Current Value</p>
-              <p className="font-bold text-sm text-primary">{currency(currentVal)}</p>
+              <p className="text-[#7f8c85] text-[11px] mb-1">Current Value</p>
+              <p className="font-semibold text-sm text-emerald-400">{currency(currentVal)}</p>
             </div>
             <div>
-              <p className="text-on-surface-variant uppercase font-semibold text-[10px] mb-0.5">Overall profit</p>
-              <p className={`font-bold text-sm ${profitVal >= 0 ? "text-primary" : "text-error"}`}>{profitVal >= 0 ? "+" : ""}{currency(profitVal)}</p>
+              <p className="text-[#7f8c85] text-[11px] mb-1">Net P&amp;L</p>
+              <p className={`font-semibold text-sm ${profitVal >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                {profitVal >= 0 ? "+" : ""}
+                {currency(profitVal)}
+              </p>
             </div>
           </div>
 
-          {/* Sparkline Visual SVG */}
-          <div className="mt-8 h-28 w-full">
+          {/* Trend Sparkline */}
+          <div className="mt-6 h-24 w-full">
             <svg className="w-full h-full" viewBox="0 0 1000 100" preserveAspectRatio="none">
               <defs>
-                <linearGradient id="lineGrad" x1="0%" x2="0%" y1="0%" y2="100%">
-                  <stop offset="0%" style={{ stopColor: "#42e5b0", stopOpacity: 0.45 }}></stop>
-                  <stop offset="100%" style={{ stopColor: "#42e5b0", stopOpacity: 0 }}></stop>
+                <linearGradient id="invSparkGrad" x1="0%" x2="0%" y1="0%" y2="100%">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
                 </linearGradient>
               </defs>
-              <path d="M0,70 C150,95 200,20 350,55 C450,80 550,15 700,45 C800,70 900,20 1000,35 L1000,100 L0,100 Z" fill="url(#lineGrad)"></path>
-              <path className="chart-path" d="M0,70 C150,95 200,20 350,55 C450,80 550,15 700,45 C800,70 900,20 1000,35" fill="none" stroke="#42e5b0" strokeWidth="3.5"></path>
+              <path
+                d="M0,78 C150,82 260,55 400,62 C550,70 700,32 850,38 C920,40 970,22 1000,18 L1000,100 L0,100 Z"
+                fill="url(#invSparkGrad)"
+              />
+              <path
+                d="M0,78 C150,82 260,55 400,62 C550,70 700,32 850,38 C920,40 970,22 1000,18"
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="2.5"
+              />
             </svg>
           </div>
         </div>
 
-        {/* Asset Allocation */}
-        <div className="glass-card rounded-3xl p-6 flex flex-col items-center justify-center text-center">
-          <h4 className="font-headline-md text-base font-bold mb-4 self-start text-on-surface">Asset Allocation</h4>
-
-          <div className="relative w-36 h-36 mb-6">
-            <svg className="w-full h-full -rotate-90 animate-float" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" fill="none" r="16" stroke="#42e5b0" strokeDasharray="60, 100" strokeWidth="3.5" className="chart-path"></circle>
-              <circle cx="18" cy="18" fill="none" r="16" stroke="#ffbca2" strokeDasharray="25, 100" strokeDashoffset="-60" strokeWidth="3.5" className="chart-path"></circle>
-              <circle cx="18" cy="18" fill="none" r="16" stroke="#bec6e0" strokeDasharray="15, 100" strokeDashoffset="-85" strokeWidth="3.5" className="chart-path"></circle>
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-[10px] text-on-surface-variant uppercase font-semibold">Growth</span>
-              <span className="text-on-surface font-bold text-base">High</span>
-            </div>
+        {/* Dynamic Allocation Card */}
+        <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-6 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-base font-semibold text-white">Asset Allocation</h4>
+            <span className="text-[11px] text-[#75827b]">{investments.length} holdings</span>
           </div>
 
-          <div className="grid grid-cols-3 w-full gap-2 text-xs">
-            <div className="flex flex-col items-center">
-              <span className="w-2 h-2 rounded-full bg-primary mb-1"></span>
-              <p className="text-[10px] text-on-surface-variant">Equity</p>
-              <p className="font-bold">60%</p>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="w-2 h-2 rounded-full bg-tertiary mb-1"></span>
-              <p className="text-[10px] text-on-surface-variant">Debt</p>
-              <p className="font-bold">25%</p>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="w-2 h-2 rounded-full bg-secondary mb-1"></span>
-              <p className="text-[10px] text-on-surface-variant">Hybrid</p>
-              <p className="font-bold">15%</p>
-            </div>
-          </div>
+          {allocationSegments.length > 0 ? (
+            <>
+              <div className="relative w-36 h-36 mx-auto my-2">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                  <circle cx="18" cy="18" fill="none" r="15.915" stroke="rgba(255,255,255,0.06)" strokeWidth="3.2" />
+                  {allocationSegments.map((seg) => (
+                    <circle
+                      key={seg.type}
+                      cx="18"
+                      cy="18"
+                      fill="none"
+                      r="15.915"
+                      stroke={seg.color}
+                      strokeDasharray={`${seg.pct}, 100`}
+                      strokeDashoffset={seg.dashOffset}
+                      strokeWidth="3.2"
+                    />
+                  ))}
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-[10px] text-[#75827b] uppercase">Assets</span>
+                  <span className="text-white font-semibold text-sm tabular-nums">{allocationSegments.length} Classes</span>
+                </div>
+              </div>
+
+              <div className="space-y-2 mt-4 text-xs">
+                {allocationSegments.map((seg) => (
+                  <div key={seg.type} className="flex items-center justify-between">
+                    <span className="flex items-center gap-2 text-[#cfd8d3]">
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: seg.color }} />
+                      {seg.type}
+                    </span>
+                    <span className="font-semibold text-white tabular-nums">{seg.pct}%</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-[#8a9790] my-auto text-center">Add an investment holding to visualize your allocation split.</p>
+          )}
         </div>
       </div>
 
-      {/* SIPs Schedules & AI Advisor */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="lg:col-span-3 glass-card rounded-3xl p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h4 className="font-headline-md text-base font-bold text-white">Active Investment Assets</h4>
-            <span className="text-xs text-on-surface-variant font-semibold uppercase tracking-wider">SIP Schedules</span>
+      {/* Active Investment Holdings + Real Concentration Analysis */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
+        <div className="lg:col-span-3 bg-[#101613] border border-white/[0.07] rounded-xl p-5">
+          <div className="flex justify-between items-center mb-4">
+            <h4 className="text-base font-semibold text-white">Your Holdings</h4>
+            <span className="text-xs text-[#75827b]">{investments.length} active positions</span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="text-on-surface-variant font-label-sm border-b border-white/10 text-xs">
-                  <th className="pb-3">Asset Description</th>
-                  <th className="pb-3">Invested Capital</th>
-                  <th className="pb-3">Current Valuation</th>
+                <tr className="text-[#7f8c85] border-b border-white/[0.07] text-[11px] uppercase tracking-wider">
+                  <th className="pb-3">Asset</th>
+                  <th className="pb-3 text-right">Invested</th>
+                  <th className="pb-3 text-right">Current Value</th>
                   <th className="pb-3">Type</th>
-                  <th className="pb-3 text-right">Returns</th>
+                  <th className="pb-3 text-right">Return</th>
                   {onDeleteInvestment && <th className="pb-3 text-right">Action</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-sm">
+              <tbody className="divide-y divide-white/[0.05] text-xs tabular-nums">
                 {investments.map((item) => {
                   const gain = item.currentValue - item.investedAmount;
                   const ratio = item.investedAmount > 0 ? (gain / item.investedAmount) * 100 : 0;
                   return (
-                    <tr key={item.id} className="hover:bg-white/5 transition-colors">
-                      <td className="py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                            <span className="material-symbols-outlined text-sm">analytics</span>
+                    <tr key={item.id} className="hover:bg-white/[0.02]">
+                      <td className="py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                            <AppIcon name="analytics" className="w-4 h-4" />
                           </div>
-                          <span className="font-bold text-on-surface">{item.name}</span>
+                          <span className="font-medium text-white">{item.name}</span>
                         </div>
                       </td>
-                      <td className="py-4">{currency(item.investedAmount)}</td>
-                      <td className="py-4 font-bold text-on-surface">{currency(item.currentValue)}</td>
-                      <td className="py-4 text-xs text-on-surface-variant">{item.assetType}</td>
-                      <td className="py-4 text-right">
-                        <span className={`font-bold ${gain >= 0 ? "text-primary" : "text-error"}`}>
+                      <td className="py-3.5 text-right text-[#94a19a]">{currency(item.investedAmount)}</td>
+                      <td className="py-3.5 text-right font-semibold text-white">{currency(item.currentValue)}</td>
+                      <td className="py-3.5">
+                        <span className="px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06] text-[#cfd8d3]">
+                          {item.assetType}
+                        </span>
+                      </td>
+                      <td className="py-3.5 text-right">
+                        <span className={`font-semibold ${gain >= 0 ? "text-emerald-400" : "text-red-400"}`}>
                           {gain >= 0 ? "+" : ""}
                           {ratio.toFixed(1)}%
                         </span>
                       </td>
                       {onDeleteInvestment && (
-                        <td className="py-4 text-right">
+                        <td className="py-3.5 text-right">
                           <button
                             onClick={() => onDeleteInvestment(item.id)}
                             title="Delete Asset"
-                            className="p-1.5 rounded-lg hover:bg-red-500/10 text-on-surface-variant hover:text-red-400 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-red-500/10 text-[#7f8c85] hover:text-red-400 transition-colors"
                           >
-                            <span className="material-symbols-outlined text-base">delete</span>
+                            <AppIcon name="delete" className="w-4 h-4" />
                           </button>
                         </td>
                       )}
@@ -266,8 +322,8 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
                 })}
                 {investments.length === 0 && (
                   <tr>
-                    <td colSpan={onDeleteInvestment ? 6 : 5} className="py-8 text-center text-on-surface-variant text-sm">
-                      No active investments in database. Create one using &quot;New SIP / Asset&quot;!
+                    <td colSpan={onDeleteInvestment ? 6 : 5} className="py-8 text-center text-[#8a9790]">
+                      No holdings added yet. Click &quot;New SIP / Asset&quot; to begin tracking.
                     </td>
                   </tr>
                 )}
@@ -276,90 +332,81 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
           </div>
         </div>
 
-        {/* AI advisor recommendations card */}
-        <div className="glass-card rounded-3xl p-6 flex flex-col relative overflow-hidden group border border-primary/20">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-[60px] rounded-full"></div>
-          <div className="relative z-10 flex flex-col justify-between h-full">
-            <div>
-              <div className="flex items-center gap-2 mb-6">
-                <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
-                  smart_toy
-                </span>
-                <h4 className="font-bold text-primary text-xs uppercase tracking-wider">AI advisor</h4>
+        {/* Portfolio Concentration & Guidance */}
+        <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-5 flex flex-col justify-between space-y-4">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <AppIcon name="smart_toy" className="w-4 h-4 text-emerald-400" />
+              <h4 className="font-semibold text-white text-sm">Portfolio Check</h4>
+            </div>
+            <div className="space-y-3 text-xs leading-relaxed">
+              <div className="p-3.5 rounded-lg bg-[#0b100e] border border-white/[0.06]">
+                <p className="font-medium text-white mb-1">Largest Position</p>
+                <p className="text-[#8a9790] tabular-nums">
+                  {topHolding
+                    ? `${topHolding.name} accounts for ${topWeightPct}% of invested capital (${currency(topHolding.currentValue)}).`
+                    : "Add positions to monitor single-asset concentration."}
+                </p>
               </div>
-              <div className="space-y-4 text-[11px] leading-relaxed">
-                <div className="p-3.5 rounded-2xl bg-white/5 border-l-4 border-primary">
-                  <p className="font-bold text-on-surface mb-0.5">Exposure Alert</p>
-                  <p className="text-on-surface-variant">
-                    Your portfolio is heavy on Small Cap (42%). Consider diversifying into Large Cap for stability.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-white/5 border-l-4 border-tertiary">
-                  <p className="font-bold text-on-surface mb-0.5">Tax Harvesting</p>
-                  <p className="text-on-surface-variant">
-                    You can save up to ₹4,200 by booking losses on underperforming sector funds this month.
-                  </p>
-                </div>
+              <div className="p-3.5 rounded-lg bg-[#0b100e] border border-white/[0.06]">
+                <p className="font-medium text-white mb-1">Return Efficiency</p>
+                <p className="text-[#8a9790] tabular-nums">
+                  Overall unrealized gain is {profitVal >= 0 ? "+" : ""}
+                  {growthPct.toFixed(1)}% ({currency(profitVal)}).
+                </p>
               </div>
             </div>
-            <button onClick={onDiversify ?? onOpenAddModal} className="mt-6 w-full py-2.5 rounded-xl border border-primary/40 text-primary font-bold text-xs hover:bg-primary/10 transition-all flex items-center justify-center gap-1">
-              Diversify Assets <span className="material-symbols-outlined text-sm">arrow_forward</span>
-            </button>
           </div>
+          <button
+            onClick={onDiversify ?? onOpenAddModal}
+            className="w-full py-2.5 rounded-lg border border-white/[0.1] text-white font-medium text-xs hover:bg-white/[0.05] transition-colors flex items-center justify-center gap-1.5"
+          >
+            <span>Rebalance &amp; Diversify</span>
+            <AppIcon name="arrow_forward" className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
-      {/* Top Holdings Table */}
-      <div className="glass-card rounded-[2rem] p-6">
-        <h4 className="font-headline-md text-base font-bold mb-6 text-white">Top Holdings</h4>
+      {/* NSE Watchlist Quick Buy */}
+      <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-5">
+        <h4 className="text-base font-semibold mb-4 text-white">Market Watchlist (NSE)</h4>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="text-on-surface-variant font-label-sm border-b border-white/10 text-xs">
-                <th className="pb-3">Asset</th>
-                <th className="pb-3">Last Price</th>
-                <th className="pb-3">Day's Change</th>
-                <th className="pb-3">Returns Valuation</th>
-                <th className="pb-3 text-right">Actions</th>
+              <tr className="text-[#7f8c85] border-b border-white/[0.07] text-[11px] uppercase tracking-wider">
+                <th className="pb-3">Instrument</th>
+                <th className="pb-3 text-right">Last Price</th>
+                <th className="pb-3 text-right">1D Change</th>
+                <th className="pb-3 text-right">1Y Benchmark</th>
+                <th className="pb-3 text-right">Order</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-sm">
-              {TOP_HOLDINGS.map((item) => (
-                <tr key={item.symbol} className="group hover:bg-white/5 transition-all">
-                  <td className="py-4">
+            <tbody className="divide-y divide-white/[0.05] text-xs tabular-nums">
+              {MARKET_WATCHLIST.map((item) => (
+                <tr key={item.symbol} className="hover:bg-white/[0.02]">
+                  <td className="py-3.5">
                     <div className="flex items-center gap-3">
-                      {item.imgUrl ? (
-                        <img
-                          className="w-9 h-9 rounded-xl object-contain p-1 bg-white/5"
-                          src={item.imgUrl}
-                          alt={item.name}
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-white text-sm ${item.bg}`}>
-                          {item.avatar}
-                        </div>
-                      )}
+                      <div className="w-8 h-8 rounded-lg bg-[#0b100e] border border-white/[0.08] flex items-center justify-center font-semibold text-white text-[11px]">
+                        {item.avatar}
+                      </div>
                       <div>
-                        <p className="font-bold text-white">{item.name}</p>
-                        <p className="text-xs text-on-surface-variant">{item.category}</p>
+                        <p className="font-medium text-white">{item.name}</p>
+                        <p className="text-[11px] text-[#75827b]">{item.category}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="py-4 font-bold text-white">{item.lastPrice}</td>
-                  <td className={`py-4 font-bold ${item.dayChange.startsWith("-") ? "text-error" : "text-primary"}`}>
+                  <td className="py-3.5 text-right font-semibold text-white">{item.lastPrice}</td>
+                  <td className={`py-3.5 text-right font-medium ${item.dayChange.startsWith("-") ? "text-red-400" : "text-emerald-400"}`}>
                     {item.dayChange}
                   </td>
-                  <td className="py-4 font-semibold text-primary">{item.returnsValuation}</td>
-                  <td className="py-4 text-right">
+                  <td className="py-3.5 text-right text-[#cfd8d3]">{item.benchmark1Y}</td>
+                  <td className="py-3.5 text-right">
                     <button
                       onClick={() => {
                         setBuyAmount("10000");
                         setBuyModal({ name: item.name, assetType: item.assetType });
                       }}
-                      className="bg-primary/10 text-primary px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-primary hover:text-background transition-colors"
+                      className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-3.5 py-1.5 rounded-lg text-xs font-medium hover:bg-emerald-500 hover:text-[#052e1e] transition-colors"
                     >
                       Buy More
                     </button>
@@ -372,33 +419,32 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
       </div>
 
       {buyModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div onClick={() => setBuyModal(null)} className="fixed inset-0 bg-background/80 backdrop-blur-sm" />
-          <div className="glass-card w-full max-w-sm p-6 rounded-3xl z-10 relative space-y-4 border border-white/10">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[#101613] border border-white/[0.1] w-full max-w-sm p-6 rounded-xl relative space-y-4">
             <div className="flex justify-between items-center">
-              <h4 className="font-bold text-base text-white">Invest in {buyModal.name}</h4>
-              <button onClick={() => setBuyModal(null)} className="text-on-surface-variant hover:text-white">
-                <span className="material-symbols-outlined">close</span>
+              <h4 className="font-semibold text-base text-white">Invest in {buyModal.name}</h4>
+              <button onClick={() => setBuyModal(null)} className="text-[#7f8c85] hover:text-white">
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleConfirmBuy} className="space-y-4 text-xs">
-              <div className="space-y-1">
-                <label className="text-on-surface-variant font-semibold">Investment Amount (₹)</label>
+              <div className="space-y-1.5">
+                <label className="text-[#aeb9b3] font-medium">Investment Amount (₹)</label>
                 <input
                   type="number"
                   min="1"
                   required
                   value={buyAmount}
                   onChange={(e) => setBuyAmount(e.target.value)}
-                  className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-primary"
+                  className="w-full input-glass rounded-lg px-3.5 py-2.5 text-white text-sm outline-none"
                 />
               </div>
               <div className="flex gap-3">
-                <button type="button" onClick={() => setBuyModal(null)} className="flex-1 py-2.5 bg-white/5 rounded-xl font-semibold text-white">
+                <button type="button" onClick={() => setBuyModal(null)} className="flex-1 py-2.5 bg-white/[0.05] rounded-lg font-medium text-white">
                   Cancel
                 </button>
-                <button type="submit" disabled={buying} className="flex-1 py-2.5 btn-emerald-gradient rounded-xl font-bold text-background disabled:opacity-50">
-                  {buying ? "Investing..." : "Confirm Buy"}
+                <button type="submit" disabled={buying} className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 rounded-lg font-semibold text-[#052e1e] disabled:opacity-50">
+                  {buying ? "Placing Order..." : "Confirm Buy"}
                 </button>
               </div>
             </form>

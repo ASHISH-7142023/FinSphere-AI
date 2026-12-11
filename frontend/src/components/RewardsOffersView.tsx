@@ -2,22 +2,24 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
+import { currency } from "@/lib/utils";
+import { AppIcon } from "./AppIcon";
 
 interface RewardItem {
   id: string;
   title: string;
   desc: string;
-  category: "Luxury Travel" | "Tech Elite" | "Lifestyle";
-  badgeColor: string;
-  valLabel: string;
+  category: "Travel" | "Utilities" | "Dining";
+  costCoins: number;
   value: string;
-  bgUrl: string;
   claimed: boolean;
 }
 
+const COIN_INR_RATE = 0.25; // 1 FinSphere Coin = ₹0.25 cash redemption value
+
 export default function RewardsOffersView() {
-  const [fscCoins, setFscCoins] = useState(84320);
-  const [claimedCashback, setClaimedCashback] = useState(99880);
+  const [fscCoins, setFscCoins] = useState(24800);
+  const [claimedCashback, setClaimedCashback] = useState(14250);
   const [referrals] = useState(3);
   const [copied, setCopied] = useState(false);
   const [showRedeemModal, setShowRedeemModal] = useState<RewardItem | null>(null);
@@ -31,233 +33,177 @@ export default function RewardsOffersView() {
   const [rewards, setRewards] = useState<RewardItem[]>([
     {
       id: "1",
-      title: "Skybound Private Charters",
-      desc: "Get 15% cashback on all private jet bookings across the globe.",
-      category: "Luxury Travel",
-      badgeColor: "text-primary bg-primary/20 border-primary/40",
-      valLabel: "Cashback",
-      value: "15%",
-      bgUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuAU2WB8clS4Q4kJH2tAF2P5YgveoEy2m3_hqtBXseISJeei6Kd_Nhe5U_fIQEn1rs8HRKzPU8AsSyGeZz1INswZdV61UMkRVyLPBPtObb10xkp0ch4Ws_cNPsqYPOb5NH2l-s2_O9IjKZ9EmRs1Gg9BRfxnNZO9h2HLJ-m9fbQMww8i5k5nQeX1EKBhqjwsrux3eRLOnlYdht2G8X9XOEmVlM4mZj8Nk83P19msmgf1ZV2OVIlWv68Mjx-8_AAyGBsoE_MgK1uTyoA1",
+      title: "MakeMyTrip Flight Statement Credit",
+      desc: "Instant ₹2,000 off domestic & international flight bookings above ₹8,000.",
+      category: "Travel",
+      costCoins: 5000,
+      value: "₹2,000 Off",
       claimed: false,
     },
     {
       id: "2",
-      title: "Neural Hardware Pro",
-      desc: "Exclusive early access and ₹40,000 off the new FinSphere Workstation.",
-      category: "Tech Elite",
-      badgeColor: "text-tertiary bg-tertiary/20 border-tertiary/40",
-      valLabel: "Savings",
-      value: "₹40,000",
-      bgUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBzHaQxPKf9DDexnSMrClYr4kze2RtdJ7ntP8QmznpwGOSxLsZuBgukJxh9I7_LXIMWhAfOOT3eKpVqqBw6cME1Y6xF8ei-lXOGqqvjlmaZUl0_MMuhEs7q2LLG8bjKFexlZ_-5rRpPkv9WiqeR3ZukKZMJgPl4wjVm9TUtvu-wyxi80Gwq2TWBeEjUD6OxNWQ60cVwSm5d0lC25HcsdmuCKc3e721ri5Ncrn_gIzkPaEoEpagFNVJGuesQw6FvRQAIm-jMGEHsCIID",
+      title: "BBPS Utility Zero-Fee Voucher",
+      desc: "5% extra cashback (capped at ₹1,000) on electricity, broadband, and gas bill settlements.",
+      category: "Utilities",
+      costCoins: 2500,
+      value: "5% Cashback",
       claimed: false,
     },
     {
       id: "3",
-      title: "Aura Wellness Retreats",
-      desc: "Priority booking and complimentary concierge service at Aura centers.",
-      category: "Lifestyle",
-      badgeColor: "text-secondary bg-secondary-container/50 border-white/10",
-      valLabel: "Tier Perks",
-      value: "Priority",
-      bgUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuCEtY1NmNlb2OGuf2cI1mmcjFpMKOUp_GkuWGxqtoMGHVedMfOQL3ADpy7YLf3RRjJYMe_NFkip106XEtCH0ysrOs7RTaXqX-3sJ5h9IaueeaaAwhhrWsHXd7Ey2onp_RBtgWrPbK6Z1AelSL0cGtMtdRE46_7T5zdXvkiB5X8s-8lcfNG06k0sSQE_PkptvgnzSKS78_MV_zK_d9rR-7vEhzTqrC0W-Wwlkj9CpT8RgNoSQuUKBASqK-6BaJBJrMkKNLKLkRzJy-OA",
+      title: "Domestic Airport Lounge Pass",
+      desc: "Two complimentary lounge visits across Bengaluru, Mumbai, and Delhi terminals.",
+      category: "Travel",
+      costCoins: 3000,
+      value: "2 Passes",
       claimed: false,
     },
   ]);
 
   const [activities, setActivities] = useState([
-    { title: "Michelin Dining Credit", type: "Cashback", val: "+₹16,000.00", time: "Claimed 2 days ago", icon: "restaurant", color: "text-primary bg-primary/10" },
-    { title: "FSC Conversion", type: "Redeemed", val: "-5,000 FSC", time: "Oct 12, 2023", icon: "toll", color: "text-tertiary bg-tertiary/10" },
-    { title: "First Class Upgrade", type: "Applied", val: "Verified", time: "Oct 05, 2023", icon: "flight_takeoff", color: "text-secondary bg-secondary/10" },
+    { title: "BESCOM Utility Cashback", type: "Credited", val: "+₹210", time: "2 days ago", icon: "bolt" },
+    { title: "Dining Cashback Credit", type: "Credited", val: "+₹450", time: "Nov 28, 2026", icon: "restaurant" },
+    { title: "Flight Booking Reward", type: "Points Earned", val: "+1,200 FSC", time: "Nov 14, 2026", icon: "flight" },
   ]);
 
   const copyReferralLink = () => {
-    navigator.clipboard.writeText("finsphere.ai/r/elite_7281");
+    void navigator.clipboard?.writeText("https://finsphere.ai/r/member_7281");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleClaimReward = (item: RewardItem) => {
-    setShowRedeemModal(item);
-  };
-
-  const confirmRedeem = (id: string, cost = 5000) => {
-    setRewards((prev) =>
-      prev.map((r) => {
-        if (r.id === id) {
-          return { ...r, claimed: true };
-        }
-        return r;
-      })
-    );
-
-    // Add activity log
-    const target = rewards.find((r) => r.id === id);
-    if (target) {
-      setActivities((prev) => [
-        {
-          title: target.title,
-          type: "Claimed",
-          val: target.value,
-          time: "Just now",
-          icon: target.category === "Luxury Travel" ? "flight_takeoff" : target.category === "Tech Elite" ? "laptop_mac" : "spa",
-          color: target.category === "Luxury Travel" ? "text-primary bg-primary/10" : "text-tertiary bg-tertiary/10",
-        },
-        ...prev,
-      ]);
-    }
-
-    setFscCoins((prev) => Math.max(0, prev - cost));
-    setShowRedeemModal(null);
-  };
-
-  const handleExecuteOptimization = () => {
-    if (fscCoins < 10000) {
-      showToast("At least 10,000 FSC is required for auto-rebalance.");
+  const confirmRedeem = (item: RewardItem) => {
+    if (fscCoins < item.costCoins) {
+      showToast(`Requires ${item.costCoins.toLocaleString("en-IN")} FSC.`);
+      setShowRedeemModal(null);
       return;
     }
-    setFscCoins((prev) => Math.max(0, prev - 10000));
-    setClaimedCashback((prev) => prev + 37000);
+    setRewards((prev) => prev.map((r) => (r.id === item.id ? { ...r, claimed: true } : r)));
+    setFscCoins((prev) => prev - item.costCoins);
     setActivities((prev) => [
       {
-        title: "AI Optimization Sweep",
-        type: "Cashback Swap",
-        val: "+₹37,000.00",
+        title: item.title,
+        type: "Voucher Claimed",
+        val: `-${item.costCoins.toLocaleString("en-IN")} FSC`,
         time: "Just now",
-        icon: "auto_awesome",
-        color: "text-primary bg-primary/10",
+        icon: item.category === "Utilities" ? "bolt" : "flight",
       },
       ...prev,
     ]);
-    showToast("FSC Auto-Rebalance executed: +₹37,000 added to cashback balance!");
+    setShowRedeemModal(null);
+    showToast(`Redeemed "${item.title}" for ${item.costCoins.toLocaleString("en-IN")} FSC.`);
   };
+
+  const handleConvertAllToCash = () => {
+    const block = 10000;
+    if (fscCoins < block) {
+      showToast("Requires at least 10,000 FSC to convert to statement credit.");
+      return;
+    }
+    const creditInr = Math.round(block * COIN_INR_RATE);
+    setFscCoins((prev) => prev - block);
+    setClaimedCashback((prev) => prev + creditInr);
+    setActivities((prev) => [
+      { title: "Direct FSC-to-Cash Conversion", type: "Statement Credit", val: `+${currency(creditInr)}`, time: "Just now", icon: "payments" },
+      ...prev,
+    ]);
+    showToast(`Converted 10,000 FSC into ${currency(creditInr)} cashback balance.`);
+  };
+
+  const coinCashValue = Math.round(fscCoins * COIN_INR_RATE);
 
   return (
     <div className="space-y-6">
-      
-      {/* View Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-2">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/[0.06] pb-5">
         <div>
-          <h2 className="font-display-lg text-4xl font-extrabold tracking-tight">Rewards &amp; Offers Hub</h2>
-          <p className="text-on-surface-variant text-base">Earn FinSphere Coins and claim exclusive luxury partner credits.</p>
+          <h2 className="font-heading text-2xl md:text-3xl font-semibold tracking-tight text-white">Rewards &amp; Offers Hub</h2>
+          <p className="text-[#8a9790] text-sm mt-1">Earn FinSphere Coins on verified utility bills and redeem for statement credit or travel perks.</p>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-on-surface-variant uppercase tracking-wider font-semibold">Available Cashback Balance</p>
-          <h3 className="font-headline-md text-3xl font-extrabold text-primary mt-1">₹{claimedCashback.toLocaleString()}</h3>
+        <div className="bg-[#101613] border border-white/[0.07] px-4 py-2 rounded-lg text-left md:text-right tabular-nums">
+          <span className="text-[11px] text-[#75827b] block">Cashback Balance</span>
+          <span className="text-lg font-semibold text-emerald-400">{currency(claimedCashback)}</span>
         </div>
       </div>
 
-      {/* Hero cards row */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* FSC Coins */}
-        <div className="lg:col-span-2 glass-card rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between group">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-[50px] rounded-full"></div>
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 bg-[#101613] border border-white/[0.07] rounded-xl p-6 flex flex-col justify-between">
           <div>
-            <div className="flex justify-between items-start mb-6">
+            <div className="flex justify-between items-start mb-4">
               <div>
-                <h3 className="font-headline-md text-lg text-primary font-bold">FinSphere Coins Balance</h3>
-                <p className="text-on-surface-variant text-xs mt-0.5">Your loyalty capital value.</p>
+                <h3 className="text-base text-white font-semibold">FinSphere Coins (FSC)</h3>
+                <p className="text-[#8a9790] text-xs mt-0.5">Standard redemption value: 1 FSC = ₹{COIN_INR_RATE.toFixed(2)}</p>
               </div>
-              <span className="text-[10px] bg-tertiary/10 border border-tertiary/30 text-tertiary px-3 py-1 rounded-full uppercase tracking-wider font-bold">
-                Multiplier: 2.5x
+              <span className="text-[11px] bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-2.5 py-0.5 rounded-full font-medium">
+                Cash Value: {currency(coinCashValue)}
               </span>
             </div>
-            <div className="flex items-baseline gap-2 mb-6">
-              <span className="text-4xl font-extrabold text-white">{fscCoins.toLocaleString()}</span>
-              <span className="text-sm text-on-surface-variant uppercase font-bold tracking-wider">FSC</span>
+            <div className="flex items-baseline gap-2 mb-5 tabular-nums">
+              <span className="text-3xl font-semibold text-white">{fscCoins.toLocaleString("en-IN")}</span>
+              <span className="text-xs text-[#75827b] font-semibold">FSC</span>
             </div>
           </div>
-          <div className="flex gap-4">
-            <button onClick={() => {
-              if (fscCoins < 10000) {
-                showToast("Redemption requires at least 10,000 FSC!");
-                return;
-              }
-              setFscCoins(prev => prev - 10000);
-              setClaimedCashback(prev => prev + 8000);
-              showToast("Converted 10,000 FSC to ₹8,000.00 Cashback balance credit!");
-            }} className="px-5 py-2.5 bg-primary text-background font-bold text-xs rounded-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 shadow-lg shadow-primary/10">
-              <span className="material-symbols-outlined text-sm font-bold">redeem</span>
-              Redeem for Assets
-            </button>
-            <button onClick={() => showToast("FSC valuation increased +12.4% this quarter via partner liquidity.")} className="px-5 py-2.5 border border-white/10 hover:bg-white/5 text-on-surface font-semibold text-xs rounded-xl transition-all">
-              View Valuation Trends
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={handleConvertAllToCash}
+              className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5"
+            >
+              <AppIcon name="redeem" className="w-4 h-4" />
+              Convert 10,000 FSC ({currency(10000 * COIN_INR_RATE)})
             </button>
           </div>
         </div>
 
-        {/* Milestone referrals */}
-        <div className="glass-card rounded-2xl p-6 flex flex-col justify-between border-dashed border border-tertiary/30">
+        <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-5 flex flex-col justify-between space-y-4">
           <div>
-            <h3 className="font-headline-md text-base text-tertiary font-bold mb-1">Referrals Milestone</h3>
-            <p className="text-on-surface-variant text-xs leading-relaxed mb-4">Invite 1 more connection to unlock Platinum Perks.</p>
-            
-            <div className="relative pt-1">
-              <div className="overflow-hidden h-2 mb-4 text-xs flex rounded bg-white/5">
-                <div className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-tertiary transition-all duration-1000" style={{ width: `${(referrals / 4) * 100}%` }}></div>
-              </div>
-              <div className="flex justify-between text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
-                <span>{referrals} Invites</span>
-                <span className="text-tertiary">4 / Platinum Unlock</span>
-              </div>
+            <h3 className="text-sm text-white font-semibold mb-1">Referral Milestone</h3>
+            <p className="text-[#8a9790] text-xs mb-3">Invite 1 more colleague to unlock 2,500 bonus FSC.</p>
+            <div className="h-1.5 bg-white/[0.06] rounded-full overflow-hidden mb-1.5">
+              <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${(referrals / 4) * 100}%` }} />
+            </div>
+            <div className="flex justify-between text-[11px] text-[#75827b] tabular-nums">
+              <span>{referrals} completed</span>
+              <span className="text-emerald-400">Goal: 4 invites</span>
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center gap-3 bg-white/5 p-3 rounded-xl border border-white/5">
-              <div className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center">
-                <span className="material-symbols-outlined text-tertiary text-lg">person_add</span>
-              </div>
-              <div className="flex-1 overflow-hidden">
-                <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">Invite Link</p>
-                <p className="text-xs text-white truncate font-semibold">finsphere.ai/r/elite_7281</p>
-              </div>
-              <button onClick={copyReferralLink} className="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors">
-                <span className="material-symbols-outlined text-[18px]">{copied ? "done" : "content_copy"}</span>
-              </button>
-            </div>
+          <div className="flex items-center gap-2.5 bg-[#0b100e] p-3 rounded-lg border border-white/[0.06]">
+            <AppIcon name="person_add" className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="text-xs text-[#cfd8d3] truncate font-mono flex-1">finsphere.ai/r/member_7281</span>
+            <button onClick={copyReferralLink} className="p-1 text-emerald-400 hover:bg-white/[0.05] rounded">
+              <AppIcon name={copied ? "done" : "content_copy"} className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </section>
 
-      {/* Offers section */}
-      <section className="space-y-4">
-        <h3 className="font-headline-md text-xl font-bold text-white">Exclusive Elite Offers</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Offers Grid */}
+      <section className="space-y-3.5">
+        <h3 className="text-base font-semibold text-white">Redeemable Partner Offers</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {rewards.map((item) => (
-            <div key={item.id} className="glass-card rounded-2xl overflow-hidden group border border-white/5 hover:border-primary/20 flex flex-col justify-between">
+            <div key={item.id} className="bg-[#101613] rounded-xl p-5 border border-white/[0.07] hover:border-white/[0.14] flex flex-col justify-between transition-colors">
               <div>
-                <div className="h-44 relative overflow-hidden">
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                    style={{ backgroundImage: `url('${item.bgUrl}')` }}
-                  ></div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent"></div>
-                  <span className={`absolute top-3 right-3 text-[9px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border backdrop-blur-md ${item.badgeColor}`}>
-                    {item.category}
-                  </span>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-white/[0.05] text-[#cfd8d3]">{item.category}</span>
+                  <span className="text-xs text-[#75827b] tabular-nums">{item.costCoins.toLocaleString("en-IN")} FSC</span>
                 </div>
-                <div className="p-5">
-                  <h4 className="font-headline-md text-base font-bold text-white mb-1.5">{item.title}</h4>
-                  <p className="text-on-surface-variant text-xs leading-relaxed">{item.desc}</p>
-                </div>
+                <h4 className="font-semibold text-sm text-white mb-1.5">{item.title}</h4>
+                <p className="text-[#8a9790] text-xs leading-relaxed">{item.desc}</p>
               </div>
-              
-              <div className="p-5 pt-0 flex justify-between items-center border-t border-white/5 mt-4">
-                <div className="flex flex-col">
-                  <span className="text-[9px] text-on-surface-variant uppercase tracking-wider font-semibold">{item.valLabel}</span>
-                  <span className="text-base font-bold text-primary">{item.value}</span>
-                </div>
+
+              <div className="pt-4 mt-4 border-t border-white/[0.06] flex justify-between items-center">
+                <span className="text-sm font-semibold text-emerald-400">{item.value}</span>
                 <button
                   disabled={item.claimed}
-                  onClick={() => handleClaimReward(item)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  onClick={() => setShowRedeemModal(item)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     item.claimed
-                      ? "bg-white/5 text-on-surface-variant cursor-not-allowed border border-white/5"
-                      : "bg-white/5 border border-white/10 hover:bg-primary hover:text-background hover:border-primary"
+                      ? "bg-white/[0.05] text-[#66736c] cursor-not-allowed"
+                      : "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500 hover:text-[#052e1e]"
                   }`}
                 >
-                  {item.claimed ? "Claimed" : "Redeem Now"}
+                  {item.claimed ? "Claimed" : "Redeem"}
                 </button>
               </div>
             </div>
@@ -265,103 +211,54 @@ export default function RewardsOffersView() {
         </div>
       </section>
 
-      {/* Activity logs & optimizer */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        {/* Claimed Activity */}
-        <div className="glass-card rounded-2xl p-6 space-y-4">
-          <h4 className="font-bold text-base text-white">Recent Rewards History</h4>
-          <div className="space-y-3 max-h-[300px] overflow-y-auto custom-scrollbar pr-1">
-            {activities.map((act, i) => (
-              <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${act.color}`}>
-                  <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>
-                    {act.icon}
-                  </span>
-                </div>
-                <div className="flex-1">
-                  <h5 className="font-bold text-xs text-white">{act.title}</h5>
-                  <p className="text-[10px] text-on-surface-variant">{act.time}</p>
-                </div>
-                <div className="text-right">
-                  <span className="font-bold text-xs text-primary">{act.val}</span>
-                  <p className="text-[9px] text-on-surface-variant">{act.type}</p>
-                </div>
+      {/* Recent Rewards History */}
+      <section className="bg-[#101613] border border-white/[0.07] rounded-xl p-5 space-y-3">
+        <h4 className="font-semibold text-sm text-white">Rewards Activity Ledger</h4>
+        <div className="space-y-2">
+          {activities.map((act, i) => (
+            <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-[#0b100e] border border-white/[0.06] text-xs">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
+                <AppIcon name={act.icon} className="w-4 h-4" />
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* AI optimizer */}
-        <div className="glass-card rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-[50px] rounded-full"></div>
-          
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
-              <h4 className="font-bold text-sm text-white">AI Reward Optimizer Recommendation</h4>
-            </div>
-            
-            <div className="p-4 bg-primary/5 border-l-4 border-primary rounded-r-xl italic text-xs text-on-surface-variant leading-relaxed">
-              "Redeeming 10,000 FSC coins for cashback index rewards yields approximately 12.4% more savings compared to lifestyle travel catalog vouchers this week."
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between items-center p-2.5 bg-white/5 rounded-lg">
-                <span className="text-on-surface-variant">Redeem Value Option</span>
-                <span className="text-primary font-bold">98.2% Efficiency</span>
+              <div className="flex-1">
+                <h5 className="font-medium text-white">{act.title}</h5>
+                <p className="text-[11px] text-[#75827b]">{act.time}</p>
               </div>
-              <div className="flex justify-between items-center p-2.5 bg-white/5 rounded-lg">
-                <span className="text-on-surface-variant">Projected Cashback Profit</span>
-                <span className="text-tertiary font-bold">+₹37,000 Saved</span>
+              <div className="text-right tabular-nums">
+                <span className="font-semibold text-emerald-400 block">{act.val}</span>
+                <span className="text-[10px] text-[#75827b]">{act.type}</span>
               </div>
             </div>
-          </div>
-
-          <button
-            onClick={handleExecuteOptimization}
-            className="w-full py-3 bg-primary text-background font-bold text-xs rounded-xl hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 mt-6"
-          >
-            Execute FSC Auto-Rebalance
-            <span className="material-symbols-outlined text-sm font-bold">bolt</span>
-          </button>
+          ))}
         </div>
       </section>
 
-      {/* Claim Offer Confirmation Modal */}
       {showRedeemModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div onClick={() => setShowRedeemModal(null)} className="fixed inset-0 bg-background/80 backdrop-blur-sm z-0" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="glass-card w-full max-w-sm p-6 rounded-3xl z-10 relative text-center space-y-4"
+            className="bg-[#101613] border border-white/[0.1] w-full max-w-sm p-6 rounded-xl relative text-center space-y-4"
           >
-            <div className="w-12 h-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto text-primary">
-              <span className="material-symbols-outlined text-2xl font-bold">redeem</span>
+            <div className="w-10 h-10 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400">
+              <AppIcon name="redeem" className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-white text-base">Claim Offer Voucher?</h3>
-              <p className="text-xs text-on-surface-variant mt-1">This will deduct 5,000 FSC from your balance.</p>
+              <h3 className="font-semibold text-white text-base">Confirm Voucher Redemption</h3>
+              <p className="text-xs text-[#8a9790] mt-1 tabular-nums">
+                Deducts {showRedeemModal.costCoins.toLocaleString("en-IN")} FSC from your coin balance.
+              </p>
             </div>
-            
-            <div className="p-4 bg-white/5 rounded-xl border border-white/5 text-xs text-left">
-              <p className="font-bold text-white">{showRedeemModal.title}</p>
-              <p className="text-on-surface-variant mt-1 leading-relaxed">{showRedeemModal.desc}</p>
+            <div className="p-3.5 bg-[#0b100e] rounded-lg border border-white/[0.06] text-xs text-left">
+              <p className="font-semibold text-white">{showRedeemModal.title}</p>
+              <p className="text-[#8a9790] mt-1">{showRedeemModal.desc}</p>
             </div>
-
             <div className="flex gap-3">
-              <button
-                onClick={() => setShowRedeemModal(null)}
-                className="flex-1 py-2.5 bg-white/5 rounded-xl text-xs font-semibold hover:bg-white/10 text-on-surface"
-              >
+              <button onClick={() => setShowRedeemModal(null)} className="flex-1 py-2 bg-white/[0.05] rounded-lg text-xs font-medium text-white">
                 Cancel
               </button>
-              <button
-                onClick={() => confirmRedeem(showRedeemModal.id)}
-                className="flex-1 py-2.5 btn-emerald-gradient rounded-xl font-bold text-xs"
-              >
-                Confirm Redeem
+              <button onClick={() => confirmRedeem(showRedeemModal)} className="flex-1 py-2 bg-emerald-500 text-[#052e1e] rounded-lg font-semibold text-xs">
+                Confirm
               </button>
             </div>
           </motion.div>
@@ -369,7 +266,7 @@ export default function RewardsOffersView() {
       )}
 
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-[120] glass-card border border-primary/30 px-5 py-3 rounded-xl text-xs font-semibold text-primary shadow-2xl">
+        <div className="fixed bottom-6 right-6 z-[120] bg-[#141c18] border border-white/[0.12] px-4 py-2.5 rounded-xl text-xs font-medium text-white shadow-2xl">
           {toastMsg}
         </div>
       )}

@@ -4,199 +4,154 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import type { Expense } from "@/shared";
 import { getStoredSession } from "@/lib/api";
+import { currency } from "@/lib/utils";
+import { AppIcon } from "./AppIcon";
 
 export default function CreditCardBillCenter({
   session: propSession,
   onAddExpense,
-  expenses = []
+  expenses = [],
 }: {
-  session?: any;
+  session?: { user?: { name?: string; monthlyIncome?: number } } | null;
   onAddExpense?: (amount: number, category: string, description: string) => Promise<void>;
   expenses?: Expense[];
 }) {
   const [session] = useState(() => propSession ?? getStoredSession());
-
+  const holderName = (session?.user?.name || "Demo User").toUpperCase();
   const income = session?.user?.monthlyIncome || 150000;
+
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
 
-  const getDaysRemainingText = (dueDateStr: string): string => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const dueDate = new Date(dueDateStr);
-    dueDate.setHours(0, 0, 0, 0);
-    const diffTime = dueDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    if (diffDays < 0) {
-      return `Overdue by ${Math.abs(diffDays)} Day${Math.abs(diffDays) > 1 ? "s" : ""}`;
-    } else if (diffDays === 0) {
-      return "Due Today";
-    } else if (diffDays === 1) {
-      return "1 Day";
-    } else {
-      return `${diffDays} Days`;
-    }
-  };
-
-  // Derive balances dynamically based on payment transactions in database expenses
   const paidHdfc = expenses
-    .filter(e => e.description.toLowerCase().includes("hdfc") && e.description.toLowerCase().includes("bill"))
+    .filter((e) => e.description.toLowerCase().includes("hdfc") && e.description.toLowerCase().includes("bill"))
     .reduce((sum, e) => sum + e.amount, 0);
-
   const paidAmex = expenses
-    .filter(e => e.description.toLowerCase().includes("amex") && e.description.toLowerCase().includes("bill"))
+    .filter((e) => e.description.toLowerCase().includes("amex") && e.description.toLowerCase().includes("bill"))
+    .reduce((sum, e) => sum + e.amount, 0);
+  const paidAxis = expenses
+    .filter((e) => e.description.toLowerCase().includes("axis") && e.description.toLowerCase().includes("bill"))
     .reduce((sum, e) => sum + e.amount, 0);
 
-  const paidEmerald = expenses
-    .filter(e => e.description.toLowerCase().includes("emerald") && e.description.toLowerCase().includes("bill"))
-    .reduce((sum, e) => sum + e.amount, 0);
-
-  const hdfcBalance = Math.max(0, Math.round(income * 0.952) - paidHdfc);
-  const amexBalance = Math.max(0, Math.round(income * 0.547) - paidAmex);
-  const emeraldBalance = Math.max(0, Math.round(income * 0.324) - paidEmerald);
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const hdfcDue = new Date("2026-10-28");
-  const hDiff = Math.ceil((hdfcDue.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
-  const amexDue = new Date("2026-11-05");
-  const aDiff = Math.ceil((amexDue.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
-  const emeraldDue = new Date("2026-11-12");
-  const eDiff = Math.ceil((emeraldDue.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
-  const hText = hdfcBalance === 0 ? "Paid Full" : hDiff < 0 ? `Overdue by ${Math.abs(hDiff)} days` : hDiff === 0 ? "Due Today" : `Due in ${hDiff} days`;
-  const aText = amexBalance === 0 ? "Paid Full" : aDiff < 0 ? `Overdue by ${Math.abs(aDiff)} days` : aDiff === 0 ? "Due Today" : `Due in ${aDiff} days`;
-  const eText = emeraldBalance === 0 ? "Paid Full" : eDiff < 0 ? `Overdue by ${Math.abs(eDiff)} days` : eDiff === 0 ? "Due Today" : `Due in ${eDiff} days`;
+  const hdfcDueAmt = Math.max(0, Math.round(income * 0.28) - paidHdfc);
+  const amexDueAmt = Math.max(0, Math.round(income * 0.16) - paidAmex);
+  const axisDueAmt = Math.max(0, Math.round(income * 0.09) - paidAxis);
 
   const cards = [
     {
       id: "hdfc",
       brand: "HDFC REGALIA GOLD",
       number: "4421  7281  9012  4890",
-      holder: "ALEX STERLING",
+      holder: holderName,
       expiry: "10/29",
-      tier: "GOLD MULTIPLIER",
-      balance: hdfcBalance,
-      dueDate: "Oct 28, 2026",
-      daysText: getDaysRemainingText("2026-10-28"),
-      diffDays: hDiff,
-      colorClass: "from-[#080d0a] via-[#15271e] to-[#244233]",
-      accentColor: "#ffd700",
-      textColor: "text-[#ffd700]",
-      glowColor: "rgba(0, 200, 150, 0.2)"
+      tier: "TRAVEL & DINING",
+      aprPct: 43.2,
+      balance: hdfcDueAmt,
+      dueDate: "Dec 22, 2026",
+      rewardNote: "Earns 4X points on flights and dining (~2.6% effective return).",
+      colorClass: "from-[#0b130f] via-[#13221b] to-[#1d3429]",
+      textColor: "text-amber-300",
     },
     {
       id: "amex",
-      brand: "AMEX PLATINUM",
+      brand: "AMEX MEMBERSHIP REWARDS",
       number: "3759  8765  4321  9005",
-      holder: "ALEX STERLING",
+      holder: holderName,
       expiry: "11/30",
-      tier: "PLATINUM ELITE",
-      balance: amexBalance,
-      dueDate: "Nov 05, 2026",
-      daysText: getDaysRemainingText("2026-11-05"),
-      diffDays: aDiff,
-      colorClass: "from-[#11161d] via-[#242d38] to-[#3a4756]",
-      accentColor: "#e5e7eb",
+      tier: "RETAIL & GROCERIES",
+      aprPct: 42.0,
+      balance: amexDueAmt,
+      dueDate: "Dec 28, 2026",
+      rewardNote: "Milestone bonus points above ₹20,000 monthly spend (~3% value).",
+      colorClass: "from-[#12161c] via-[#1f2630] to-[#2e3846]",
       textColor: "text-white",
-      glowColor: "rgba(229, 231, 235, 0.15)"
     },
     {
-      id: "emerald",
-      brand: "FINSPHERE EMERALD",
+      id: "axis",
+      brand: "AXIS ACE CASHBACK",
       number: "4820  1028  9302  1182",
-      holder: "ALEX STERLING",
-      expiry: "12/32",
-      tier: "NEURAL MEMBERSHIP",
-      balance: emeraldBalance,
-      dueDate: "Nov 12, 2026",
-      daysText: getDaysRemainingText("2026-11-12"),
-      diffDays: eDiff,
-      colorClass: "from-[#031d10] via-[#053d20] to-[#0a6635]",
-      accentColor: "#10b981",
-      textColor: "text-[#00c896]",
-      glowColor: "rgba(16, 185, 129, 0.3)"
-    }
+      holder: holderName,
+      expiry: "12/31",
+      tier: "UTILITY & BILLS",
+      aprPct: 43.2,
+      balance: axisDueAmt,
+      dueDate: "Jan 03, 2027",
+      rewardNote: "Flat 5% cashback on BBPS utility bills and mobile recharges.",
+      colorClass: "from-[#061c12] via-[#0a301e] to-[#0f472d]",
+      textColor: "text-emerald-400",
+    },
   ];
 
-  const activeCard = (cards[activeCardIndex] || cards[0]) as typeof cards[number];
+  const activeCard = cards[activeCardIndex] || cards[0]!;
+  const minDue = Math.round(activeCard.balance * 0.05);
+  const residualAfterMin = Math.max(0, activeCard.balance - minDue);
+  // Real Indian revolving interest + 18% GST on interest
+  const monthlyRate = activeCard.aprPct / 12 / 100;
+  const interestIfMinPaid = Math.round(residualAfterMin * monthlyRate * 1.18);
 
-  const timeline = [
-    { id: 1, title: "HDFC Regalia Gold Bill Due", desc: hText, amount: Math.round(income * 0.952), type: hdfcBalance === 0 ? "settled" : "upcoming" },
-    { id: 2, title: "Amex Platinum Bill Generation", desc: aText, amount: Math.round(income * 0.547), type: amexBalance === 0 ? "settled" : "upcoming" },
-    { id: 3, title: "FinSphere Emerald Dues Target", desc: eText, amount: Math.round(income * 0.324), type: emeraldBalance === 0 ? "settled" : "upcoming" }
-  ];
-
-  const handlePayFull = (cardId: string, amount: number) => {
-    setToastMsg(`Successfully paid ₹${amount.toLocaleString()} via FinSphere Pay!`);
-    setTimeout(() => setToastMsg(""), 3500);
-
+  const handlePay = async (cardId: string, amount: number, isMin: boolean) => {
+    if (amount <= 0) return;
     if (onAddExpense) {
-      onAddExpense(amount, "Bills", `Credit Card Bill Payment (${cardId.toUpperCase()})`);
+      await onAddExpense(amount, "Bills", `Credit Card Bill Payment (${cardId.toUpperCase()})`);
     }
-  };
-
-  const nextCard = () => {
-    setIsFlipped(false);
-    setActiveCardIndex((prev) => (prev + 1) % cards.length);
-  };
-
-  const prevCard = () => {
-    setIsFlipped(false);
-    setActiveCardIndex((prev) => (prev - 1 + cards.length) % cards.length);
+    setToastMsg(
+      isMin
+        ? `Paid minimum due ${currency(amount)} for ${cardId.toUpperCase()}. Estimated next-cycle interest on balance: ${currency(interestIfMinPaid)}.`
+        : `Settled full statement balance (${currency(amount)}) for ${cardId.toUpperCase()}. ₹0 interest accrued.`
+    );
+    setTimeout(() => setToastMsg(""), 4000);
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-2">
-        <div>
-          <span className="font-label-sm text-primary text-xs uppercase tracking-widest font-semibold">Credit Ledger</span>
-          <h2 className="font-display-lg text-4xl font-extrabold tracking-tight text-white mt-1">Credit Card Bill Center</h2>
-          <p className="text-on-surface-variant text-base mt-1">Manage linked credit card balances, view optimization alerts, and pay bills instantly.</p>
-        </div>
+      <div className="border-b border-white/[0.06] pb-5">
+        <h2 className="font-heading text-2xl md:text-3xl font-semibold tracking-tight text-white">Credit Card Bill Center</h2>
+        <p className="text-[#8a9790] text-sm mt-1">
+          Compare statement due vs revolving interest cost (including 18% GST) and settle balances.
+        </p>
       </div>
 
-      {/* Toast Notification */}
       {toastMsg && (
-        <div className="glass-card border border-primary/30 p-4 rounded-2xl flex items-center gap-3 text-primary text-sm font-bold animate-pulse">
-          <span className="material-symbols-outlined">payments</span>
+        <div className="bg-emerald-500/10 border border-emerald-500/25 p-3.5 rounded-xl flex items-center gap-2.5 text-emerald-400 text-xs font-medium">
+          <AppIcon name="payments" className="w-4 h-4 shrink-0" />
           <span>{toastMsg}</span>
         </div>
       )}
 
-      {/* Deck Container */}
+      {/* Card Carousel */}
       <section className="space-y-4">
         <div className="flex justify-between items-center">
-          <h3 className="text-lg font-bold text-white">Linked Accounts Stack</h3>
+          <h3 className="text-base font-semibold text-white">Linked Cards ({cards.length})</h3>
           <div className="flex gap-2">
             <button
-              onClick={prevCard}
-              className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white transition-all active:scale-95"
+              onClick={() => {
+                setIsFlipped(false);
+                setActiveCardIndex((prev) => (prev - 1 + cards.length) % cards.length);
+              }}
+              className="w-9 h-9 rounded-lg bg-[#101613] border border-white/[0.08] hover:bg-white/[0.06] flex items-center justify-center text-white transition-colors"
+              aria-label="Previous card"
             >
-              <span className="material-symbols-outlined text-sm">arrow_back</span>
+              <AppIcon name="arrow_back" className="w-4 h-4" />
             </button>
             <button
-              onClick={nextCard}
-              className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white transition-all active:scale-95"
+              onClick={() => {
+                setIsFlipped(false);
+                setActiveCardIndex((prev) => (prev + 1) % cards.length);
+              }}
+              className="w-9 h-9 rounded-lg bg-[#101613] border border-white/[0.08] hover:bg-white/[0.06] flex items-center justify-center text-white transition-colors"
+              aria-label="Next card"
             >
-              <span className="material-symbols-outlined text-sm">arrow_forward</span>
+              <AppIcon name="arrow_forward" className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* 3D Stack Viewport */}
-        <div className="relative w-full h-[280px] flex items-center justify-center overflow-hidden py-4 bg-white/[0.01] border border-white/5 rounded-3xl">
-          <div className="relative w-full max-w-[420px] h-[215px] flex items-center justify-center" style={{ perspective: "1200px" }}>
+        <div className="relative w-full h-[265px] flex items-center justify-center overflow-hidden bg-[#101613] border border-white/[0.07] rounded-xl">
+          <div className="relative w-full max-w-[380px] h-[205px] flex items-center justify-center" style={{ perspective: "1200px" }}>
             {cards.map((card, idx) => {
               const offset = idx - activeCardIndex;
               const isSelected = idx === activeCardIndex;
-
-              // Stack animations using Framer Motion
               return (
                 <motion.div
                   key={card.id}
@@ -208,113 +163,73 @@ export default function CreditCardBillCenter({
                   }}
                   style={{
                     position: "absolute",
-                    width: "340px",
-                    height: "215px",
+                    width: "330px",
+                    height: "205px",
                     transformStyle: "preserve-3d",
                     zIndex: isSelected ? 30 : 30 - Math.abs(offset),
-                    transformOrigin: "center center",
                   }}
                   animate={{
-                    x: offset * 90,
-                    y: isSelected ? 0 : 10,
-                    scale: isSelected ? 1 : 0.82,
-                    rotateY: offset * -28,
-                    rotateZ: offset * -2,
+                    x: offset * 85,
+                    scale: isSelected ? 1 : 0.84,
+                    rotateY: offset * -22,
                     opacity: isSelected ? 1 : 0.45,
                   }}
-                  transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                  className={`relative select-none ${isSelected ? "shadow-2xl shadow-primary/10" : "cursor-pointer hover:opacity-75"}`}
+                  transition={{ type: "spring", stiffness: 280, damping: 24 }}
+                  className={isSelected ? "select-none" : "select-none cursor-pointer"}
                 >
-                  {/* Card Flip Container */}
                   <div
                     style={{
                       width: "100%",
                       height: "100%",
                       transformStyle: "preserve-3d",
                       transform: isSelected && isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
-                      transition: "transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)",
+                      transition: "transform 0.55s cubic-bezier(0.4, 0, 0.2, 1)",
                     }}
                     className="relative"
                   >
-                    {/* Front Face */}
                     <div
-                      style={{
-                        backfaceVisibility: "hidden",
-                        WebkitBackfaceVisibility: "hidden"
-                      }}
-                      className={`absolute inset-0 bg-gradient-to-br ${card.colorClass} border border-white/10 rounded-2xl p-6 flex flex-col justify-between`}
+                      style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+                      className={`absolute inset-0 bg-gradient-to-br ${card.colorClass} border border-white/15 rounded-xl p-5 flex flex-col justify-between shadow-2xl`}
                     >
                       <div className="flex justify-between items-start">
                         <div>
-                          <p className="text-[10px] text-white/70 font-bold uppercase tracking-wider mb-0.5">{card.brand}</p>
-                          <span className={`text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-white/5 border border-white/10 ${card.textColor}`}>
-                            {card.tier}
-                          </span>
+                          <p className="text-[11px] text-white/80 font-semibold tracking-wide">{card.brand}</p>
+                          <span className={`text-[10px] font-medium ${card.textColor}`}>{card.tier}</span>
                         </div>
-                        <span className="material-symbols-outlined text-white/40 text-lg">contactless</span>
+                        <AppIcon name="contactless" className="w-4 h-4 text-white/50" />
                       </div>
 
-                      {/* Gold Card Chip and NFC graphics */}
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-7 rounded bg-gradient-to-br from-amber-300 to-amber-600 border border-black/10 relative overflow-hidden">
-                          {/* Inner lines */}
-                          <div className="absolute inset-x-0 top-1/2 h-[1px] bg-black/25"></div>
-                          <div className="absolute inset-y-0 left-1/2 w-[1px] bg-black/25"></div>
-                        </div>
-                        <div className="flex flex-col gap-0.5 opacity-25">
-                          <div className="w-3 h-0.5 bg-white rounded-full"></div>
-                          <div className="w-4 h-0.5 bg-white rounded-full"></div>
-                          <div className="w-5 h-0.5 bg-white rounded-full"></div>
-                        </div>
-                      </div>
+                      <div className="w-9 h-6 rounded bg-amber-400/80 border border-black/20" />
 
                       <div>
-                        <p className="text-white/80 font-mono text-base tracking-wider mb-2">{card.number}</p>
-                        <div className="flex justify-between items-end">
+                        <p className="text-white/90 font-mono text-sm tracking-wider mb-2">{card.number}</p>
+                        <div className="flex justify-between items-end text-[10px]">
                           <div>
-                            <p className="text-[7px] text-white/40 uppercase tracking-widest font-bold">Holder</p>
-                            <p className="text-[10px] text-white font-bold tracking-wide uppercase">{card.holder}</p>
+                            <p className="text-white/45 uppercase">Holder</p>
+                            <p className="text-white font-semibold">{card.holder}</p>
                           </div>
                           <div>
-                            <p className="text-[7px] text-white/40 uppercase tracking-widest font-bold">Expires</p>
-                            <p className="text-[10px] text-white font-bold font-mono">{card.expiry}</p>
+                            <p className="text-white/45 uppercase">Valid Thru</p>
+                            <p className="text-white font-mono">{card.expiry}</p>
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Back Face */}
                     <div
-                      style={{
-                        transform: "rotateY(180deg)",
-                        backfaceVisibility: "hidden",
-                        WebkitBackfaceVisibility: "hidden"
-                      }}
-                      className="absolute inset-0 bg-[#0d0e10] border border-white/10 rounded-2xl flex flex-col justify-between py-6"
+                      style={{ transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+                      className="absolute inset-0 bg-[#0d1110] border border-white/15 rounded-xl flex flex-col justify-between py-5"
                     >
-                      {/* Magnetic Strip */}
-                      <div className="w-full h-9 bg-black/90"></div>
-
-                      <div className="px-6 flex items-center justify-between mt-2">
-                        {/* Signature Box */}
-                        <div className="w-[180px] h-8 bg-white/95 rounded flex items-center px-3 border border-white/20 select-none">
-                          <span className="font-serif italic text-xs text-slate-800 tracking-wider">Alex Sterling</span>
+                      <div className="w-full h-8 bg-black" />
+                      <div className="px-5 flex items-center justify-between">
+                        <div className="w-[170px] h-7 bg-white/90 rounded flex items-center px-3">
+                          <span className="font-serif italic text-xs text-slate-800">{card.holder}</span>
                         </div>
-                        {/* CVV */}
-                        <div className="flex flex-col items-center">
-                          <p className="text-[6px] text-white/30 uppercase tracking-widest font-bold mb-0.5">CVV</p>
-                          <div className="w-10 h-7 bg-white text-black font-extrabold text-xs flex items-center justify-center rounded">
-                            {card.id === "hdfc" ? "421" : card.id === "amex" ? "308" : "912"}
-                          </div>
+                        <div className="px-2.5 py-1 bg-white text-black font-bold text-xs rounded">
+                          {card.id === "hdfc" ? "421" : card.id === "amex" ? "308" : "912"}
                         </div>
                       </div>
-
-                      <div className="px-6">
-                        <p className="text-[6px] text-white/20 leading-tight">
-                          Authorized signature required. This card is issued by FinSphere AI under license terms.
-                          If found, drop in any post box or call +1 (555) 012-3456.
-                        </p>
-                      </div>
+                      <p className="px-5 text-[10px] text-[#75827b]">APR: {card.aprPct}% p.a. ({(card.aprPct / 12).toFixed(1)}%/mo)</p>
                     </div>
                   </div>
                 </motion.div>
@@ -324,164 +239,96 @@ export default function CreditCardBillCenter({
         </div>
       </section>
 
-      {/* Primary Card Tools Panel */}
-      <section className="glass-card rounded-3xl p-6 border-white/5 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
+      {/* Active Card Settlement & Interest Math */}
+      <section className="bg-[#101613] border border-white/[0.07] rounded-xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
           <div>
-            <h4 className="text-xl font-extrabold text-white">{activeCard.brand} Overview</h4>
-            <p className="text-xs text-on-surface-variant mt-0.5">Linked card configuration details & options.</p>
+            <h4 className="text-base font-semibold text-white">{activeCard.brand} Statement</h4>
+            <p className="text-xs text-[#8a9790] mt-0.5">Due {activeCard.dueDate} · Statement APR {activeCard.aprPct}% p.a.</p>
           </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setIsFlipped((prev) => !prev)}
-              className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white text-xs font-bold rounded-xl transition-all border border-white/10 flex items-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-sm">autorenew</span>
-              Flip Card
-            </button>
-          </div>
+          <button
+            onClick={() => setIsFlipped((prev) => !prev)}
+            className="px-3.5 py-1.5 bg-white/[0.05] hover:bg-white/[0.09] text-white text-xs font-medium rounded-lg border border-white/[0.08] flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <AppIcon name="autorenew" className="w-3.5 h-3.5" />
+            Flip Card
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="space-y-1">
-            <span className="text-xs text-on-surface-variant font-semibold uppercase tracking-wider">Outstanding Dues</span>
-            <h3 className="text-3xl font-extrabold text-white">₹{activeCard.balance.toLocaleString()}</h3>
-            <span className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${activeCard.balance > 0 ? "text-primary" : "text-emerald-500"}`}>
-              {activeCard.balance > 0 ? (
-                <>
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-                  Active Dues Pending
-                </>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined text-xs">check_circle</span>
-                  Fully Settled
-                </>
-              )}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
+          <div>
+            <span className="text-xs text-[#8a9790]">Statement Balance Due</span>
+            <h3 className="text-2xl font-semibold text-white tabular-nums mt-1">{currency(activeCard.balance)}</h3>
+            <span className={`text-xs font-medium flex items-center gap-1 mt-1 ${activeCard.balance > 0 ? "text-amber-400" : "text-emerald-400"}`}>
+              <AppIcon name={activeCard.balance > 0 ? "priority_high" : "check_circle"} className="w-3.5 h-3.5" />
+              {activeCard.balance > 0 ? `Minimum Due (5%): ${currency(minDue)}` : "Statement Fully Settled"}
             </span>
           </div>
 
-          <div className="space-y-1">
-            <span className="text-xs text-on-surface-variant font-semibold uppercase tracking-wider">Payment Target</span>
-            <p className="text-base font-bold text-white mt-1">
-              {activeCard.balance > 0 ? activeCard.dueDate : "No Payment Pending"}
+          <div className="bg-[#0b100e] border border-white/[0.06] rounded-lg p-3.5 text-xs">
+            <span className="text-[#8a9790]">Interest Cost if Paying Only Min</span>
+            <p className="text-sm font-semibold text-red-400 tabular-nums mt-1">
+              {activeCard.balance > 0 ? `+${currency(interestIfMinPaid)} next cycle` : "₹0"}
             </p>
-            <p className="text-xs text-on-surface-variant font-semibold">
-              {activeCard.balance > 0 ? `${activeCard.daysText} Remaining` : "Dues settled for this statement cycle"}
+            <p className="text-[11px] text-[#75827b] mt-0.5">
+              Includes {(activeCard.aprPct / 12).toFixed(1)}%/mo finance charge + 18% GST
             </p>
           </div>
 
-          <div className="flex items-center md:justify-end gap-3">
+          <div className="flex flex-wrap md:justify-end gap-2.5">
             {activeCard.balance > 0 ? (
               <>
                 <button
-                  onClick={() => handlePayFull(activeCard.id, activeCard.balance)}
-                  className="px-5 py-2.5 bg-primary text-on-primary text-xs font-bold rounded-xl hover:brightness-110 active:scale-95 transition-all shadow-md shadow-primary/10"
+                  onClick={() => void handlePay(activeCard.id, activeCard.balance, false)}
+                  className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] text-xs font-semibold rounded-lg transition-colors"
                 >
-                  Pay Full (₹{activeCard.balance.toLocaleString()})
+                  Pay Full ({currency(activeCard.balance)})
                 </button>
                 <button
-                  onClick={() => handlePayFull(activeCard.id, Math.round(activeCard.balance * 0.05))}
-                  className="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-on-surface text-xs font-bold rounded-xl transition-all"
+                  onClick={() => void handlePay(activeCard.id, minDue, true)}
+                  className="px-4 py-2.5 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-white text-xs font-medium rounded-lg transition-colors"
                 >
-                  Pay Min (5%)
+                  Pay Min ({currency(minDue)})
                 </button>
               </>
             ) : (
-              <div className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs font-bold">
-                <span className="material-symbols-outlined text-sm">check_circle</span>
-                Statement Fully Paid
-              </div>
+              <span className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-lg text-xs font-medium">
+                <AppIcon name="check_circle" className="w-4 h-4" />
+                Paid in Full
+              </span>
             )}
           </div>
         </div>
       </section>
 
-      {/* Grid of timeline and recommendations */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
-        {/* Timeline Column */}
-        <section className="lg:col-span-8 space-y-4">
-          <div className="flex justify-between items-center mb-2">
-            <h3 className="text-lg font-bold text-white">Payment Timeline</h3>
-            <div className="flex gap-4 text-[10px] font-bold uppercase tracking-wider">
-              <span className="flex items-center gap-1.5 text-primary"><span className="w-1.5 h-1.5 rounded-full bg-primary"></span> Upcoming</span>
-              <span className="flex items-center gap-1.5 text-on-surface-variant"><span className="w-1.5 h-1.5 rounded-full bg-on-surface-variant/35"></span> Settled</span>
-            </div>
-          </div>
-          <div className="space-y-3">
-            {timeline.map((item) => {
-              const isSettled = item.type === "settled";
-              return (
-                <div
-                  key={item.id}
-                  className={`glass-card rounded-2xl p-5 flex items-center justify-between border-l-4 transition-all ${
-                    isSettled ? "border-white/5 opacity-55" : "border-primary shadow-lg shadow-primary/5"
-                  }`}
-                >
-                  <div className="flex items-center gap-4">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      isSettled ? "bg-white/5 text-on-surface-variant/60" : "bg-primary/10 text-primary"
-                    }`}>
-                      <span className="material-symbols-outlined text-sm">
-                        {isSettled ? "check_circle" : "priority_high"}
-                      </span>
-                    </div>
-                    <div>
-                      <p className={`font-bold text-sm ${isSettled ? "text-on-surface-variant/80" : "text-white"}`}>{item.title}</p>
-                      <p className="text-xs text-on-surface-variant">{item.desc}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className={`font-bold text-sm ${isSettled ? "text-on-surface-variant/80" : "text-white"}`}>₹{item.amount.toLocaleString()}</p>
-                  </div>
+      {/* Payment Schedule & Reward Tip */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section className="lg:col-span-8 bg-[#101613] border border-white/[0.07] rounded-xl p-5 space-y-3">
+          <h3 className="text-base font-semibold text-white">Upcoming Statement Schedule</h3>
+          {cards.map((c) => (
+            <div key={c.id} className="bg-[#0b100e] border border-white/[0.06] rounded-lg p-3.5 flex items-center justify-between text-xs tabular-nums">
+              <div className="flex items-center gap-3">
+                <AppIcon name={c.balance === 0 ? "check_circle" : "credit_card"} className={`w-4 h-4 ${c.balance === 0 ? "text-emerald-400" : "text-amber-400"}`} />
+                <div>
+                  <p className="font-medium text-white">{c.brand}</p>
+                  <p className="text-[11px] text-[#75827b]">Due {c.dueDate}</p>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+              <span className={`font-semibold ${c.balance === 0 ? "text-emerald-400" : "text-white"}`}>
+                {c.balance === 0 ? "Settled" : currency(c.balance)}
+              </span>
+            </div>
+          ))}
         </section>
 
-        {/* AI Recommendations Column */}
-        <section className="lg:col-span-4 space-y-4">
-          <h3 className="text-lg font-bold text-white">AI Reward Advisor</h3>
-          <div className="glass-card rounded-3xl p-5 space-y-6">
-            <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
-                <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>insights</span>
-              </div>
-              <div>
-                <p className="font-bold text-sm text-white">Optimization Alert</p>
-                <p className="text-on-surface-variant text-[11px]">Dynamic routing strategies</p>
-              </div>
-            </div>
-            
-            <div className="space-y-4">
-              <div className="flex gap-2 p-3 bg-white/5 rounded-xl border border-white/5 items-start">
-                <span className="material-symbols-outlined text-primary text-base shrink-0 mt-0.5">auto_awesome</span>
-                <div className="text-[11px] text-on-surface-variant leading-relaxed">
-                  {activeCard.id === "hdfc" && (
-                    <p>
-                      You are viewing <strong className="text-white">HDFC Regalia Gold</strong>. It earns <strong className="text-primary">2x points</strong> globally. We recommend booking flights and travel with this card to activate key travel multipliers.
-                    </p>
-                  )}
-                  {activeCard.id === "amex" && (
-                    <p>
-                      You are viewing <strong className="text-white">AMEX Platinum</strong>. Grocery and supermarkets earn a massive <strong className="text-primary">5x multiplier</strong> here. Swapping from HDFC to AMEX for grocery bills is highly optimized.
-                    </p>
-                  )}
-                  {activeCard.id === "emerald" && (
-                    <p>
-                      You are viewing <strong className="text-white">FinSphere Emerald Elite</strong>. It routes local utility payments with a flat <strong className="text-primary">5% cash back</strong>. Route your water/gas bills here.
-                    </p>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={() => alert("FinSphere AI Optimization Strategy:\n- Grocery transactions: swap HDFC Regalia for AMEX (earns 5x points, equivalent to 5% return).\n- Flights & luxury travel: continue using HDFC Regalia (earns 4x multiplier + Lounge vouchers).\n- Local utility bills: route via FinSphere Emerald card to secure direct 5% cash back statement credits.")}
-                className="w-full py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl text-white text-xs font-bold transition-all"
-              >
-                View Optimization Strategy
-              </button>
-            </div>
+        <section className="lg:col-span-4 bg-[#101613] border border-white/[0.07] rounded-xl p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <AppIcon name="insights" className="w-4 h-4 text-emerald-400" />
+            <h3 className="text-base font-semibold text-white">Reward Routing</h3>
+          </div>
+          <p className="text-xs text-[#94a19a] leading-relaxed">{activeCard.rewardNote}</p>
+          <div className="p-3 rounded-lg bg-[#0b100e] border border-white/[0.06] text-[11px] text-[#8a9790]">
+            Always pay 100% of statement due before the grace deadline to preserve your interest-free credit window.
           </div>
         </section>
       </div>

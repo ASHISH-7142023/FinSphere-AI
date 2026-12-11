@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiRequest, getStoredSession, type Session } from "@/lib/api";
+import { AppIcon } from "@/components/AppIcon";
 
 function LoginCardContent() {
   const router = useRouter();
@@ -124,19 +125,19 @@ function LoginCardContent() {
   };
 
   return (
-    <div className="glass-card w-full max-w-md p-8 lg:p-10 rounded-3xl relative border border-white/10 bg-white/[0.02] backdrop-blur-xl shadow-2xl">
+    <div className="w-full max-w-md p-7 lg:p-8 rounded-2xl relative border border-white/[0.08] bg-[#101613] shadow-2xl">
       
       {/* Renders Login Form */}
       {!isRegister ? (
         <>
           {/* Brand Anchor */}
-          <div className="mb-8 text-center lg:text-left">
-            <div className="flex flex-col items-center gap-3.5 mb-5 text-center">
-              <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-16 h-16 object-contain rounded-2xl animate-pulse" />
-              <span className="font-heading text-xl font-extrabold text-primary tracking-tight">FinSphere AI | Login</span>
+          <div className="mb-6 text-center">
+            <div className="flex flex-col items-center gap-2.5 mb-4">
+              <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-11 h-11 object-contain rounded-xl" />
+              <span className="font-heading text-base font-bold text-white tracking-tight">FinSphere AI</span>
             </div>
-            <h2 className="font-heading text-2xl font-bold text-white mt-4 text-center">Welcome Back</h2>
-            <p className="text-on-surface-variant text-xs mt-1 text-center">Please enter your details to sign in.</p>
+            <h2 className="font-heading text-2xl font-bold text-white text-center">Welcome Back</h2>
+            <p className="text-[#8a9790] text-xs mt-1 text-center">Enter your credentials to access your financial workspace.</p>
           </div>
 
           {resetSuccessParam && (
@@ -150,14 +151,14 @@ function LoginCardContent() {
             
             {/* Email Field */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-on-surface-variant" htmlFor="email">Email Address</label>
+              <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="email">Email Address</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">mail</span>
+                <AppIcon name="mail" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                 <input
                   name="email"
                   id="email"
                   type="email"
-                  className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm bg-white/[0.03] border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                  className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm outline-none transition-all"
                   placeholder="name@company.com"
                   required
                 />
@@ -167,31 +168,31 @@ function LoginCardContent() {
             {/* Password Field */}
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
-                <label className="text-xs font-semibold text-[#bbcac1]" htmlFor="password">Password</label>
+                <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="password">Password</label>
                 <button
                   type="button"
                   onClick={() => router.push("/forgot-password")}
-                  className="text-[10px] text-primary hover:underline font-semibold"
+                  className="text-[11px] text-emerald-400 hover:underline font-medium"
                 >
                   Forgot Password?
                 </button>
               </div>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">lock</span>
+                <AppIcon name="lock" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                 <input
                   name="password"
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  className="input-glass w-full pl-11 pr-11 py-3 rounded-xl text-white text-sm bg-white/[0.03] border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                  className="input-glass w-full pl-10 pr-10 py-2.5 rounded-lg text-white text-sm outline-none transition-all"
                   placeholder="••••••••"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-white transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#75827b] hover:text-white transition-colors"
                 >
-                  <span className="material-symbols-outlined text-lg">{showPassword ? "visibility_off" : "visibility"}</span>
+                  <AppIcon name={showPassword ? "visibility_off" : "visibility"} className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -214,14 +215,14 @@ function LoginCardContent() {
             <button
               type="submit"
               disabled={busy}
-              className="btn-emerald-gradient w-full py-3.5 rounded-xl text-background font-bold text-sm flex items-center justify-center gap-2 hover:shadow-lg transition-all"
+              className="w-full py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
               {busy ? (
-                <span>Verifying...</span>
+                <span>Signing in...</span>
               ) : (
                 <>
                   <span>Log In</span>
-                  <span className="material-symbols-outlined text-lg">login</span>
+                  <AppIcon name="login" className="w-4 h-4" />
                 </>
               )}
             </button>
@@ -266,29 +267,29 @@ function LoginCardContent() {
       ) : (
         <>
           {/* Brand Anchor */}
-          <div className="mb-8 text-center lg:text-left">
-            <div className="flex flex-col items-center gap-3.5 mb-5 text-center">
-              <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-16 h-16 object-contain rounded-2xl animate-pulse" />
-              <span className="font-heading text-xl font-extrabold text-primary tracking-tight">FinSphere AI | Register</span>
+          <div className="mb-6 text-center">
+            <div className="flex flex-col items-center gap-2.5 mb-4">
+              <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-11 h-11 object-contain rounded-xl" />
+              <span className="font-heading text-base font-bold text-white tracking-tight">FinSphere AI</span>
             </div>
-            <h2 className="font-heading text-2xl font-bold text-white mt-4 text-center">Create Account</h2>
-            <p className="text-on-surface-variant text-xs mt-1 text-center">Join the elite tier of institutional investors.</p>
+            <h2 className="font-heading text-2xl font-bold text-white text-center">Create Account</h2>
+            <p className="text-[#8a9790] text-xs mt-1 text-center">Configure your monthly income baseline to personalize budgets &amp; savings metrics.</p>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleRegisterSubmit} className="space-y-5">
+          <form onSubmit={handleRegisterSubmit} className="space-y-4">
             
             {/* Full Name Field */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-on-surface-variant" htmlFor="name">Full Name</label>
+              <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="name">Full Name</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">person</span>
+                <AppIcon name="person" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                 <input
                   name="name"
                   id="name"
                   type="text"
-                  className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm bg-white/[0.03] border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                  placeholder="Alex Sterling"
+                  className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm outline-none transition-all"
+                  placeholder="Aarav Mehta"
                   required
                 />
               </div>
@@ -296,14 +297,14 @@ function LoginCardContent() {
 
             {/* Email Field */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-on-surface-variant" htmlFor="reg-email">Email Address</label>
+              <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="reg-email">Email Address</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">mail</span>
+                <AppIcon name="mail" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                 <input
                   name="email"
                   id="reg-email"
                   type="email"
-                  className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm bg-white/[0.03] border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                  className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm outline-none transition-all"
                   placeholder="name@company.com"
                   required
                 />
@@ -312,15 +313,15 @@ function LoginCardContent() {
 
             {/* Password Field */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-on-surface-variant" htmlFor="reg-password">Password</label>
+              <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="reg-password">Password</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">lock</span>
+                <AppIcon name="lock" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                 <input
                   name="password"
                   id="reg-password"
                   type="password"
-                  className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm bg-white/[0.03] border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
-                  placeholder="••••••••"
+                  className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm outline-none transition-all"
+                  placeholder="Min. 8 characters"
                   required
                 />
               </div>
@@ -328,34 +329,34 @@ function LoginCardContent() {
 
             {/* Income Field */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-on-surface-variant" htmlFor="reg-income">Monthly Income (₹)</label>
+              <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="reg-income">Monthly Income (₹)</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">payments</span>
+                <AppIcon name="payments" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                 <input
                   name="monthlyIncome"
                   id="reg-income"
                   type="number"
-                  className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm bg-white/[0.03] border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                  className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm outline-none transition-all"
                   placeholder="150000"
                   required
                 />
               </div>
             </div>
 
-            {error && <p className="text-[10px] text-red-400 font-bold text-left">{error}</p>}
+            {error && <p className="text-xs text-red-400 font-medium">{error}</p>}
 
             {/* Submit Button */}
             <button
               type="submit"
               disabled={busy}
-              className="btn-emerald-gradient w-full py-3.5 rounded-xl text-background font-bold text-sm flex items-center justify-center gap-2 hover:shadow-lg transition-all"
+              className="w-full py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
               {busy ? (
-                <span>Registering...</span>
+                <span>Creating account...</span>
               ) : (
                 <>
                   <span>Register</span>
-                  <span className="material-symbols-outlined text-lg">how_to_reg</span>
+                  <AppIcon name="check_circle" className="w-4 h-4" />
                 </>
               )}
             </button>
@@ -399,14 +400,7 @@ function LoginCardContent() {
         </>
       )}
 
-      {/* Floating Badge */}
-      <div className="absolute -top-4 -right-4 bg-[#2f3632] border border-white/10 px-4 py-2 rounded-full shadow-xl flex items-center gap-2">
-        <span className="flex h-2 w-2 relative">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-        </span>
-        <span className="text-[9px] font-bold uppercase tracking-wider text-white">System: Stable</span>
-      </div>
+      {/* Demo Session Indicator */}
 
       {/* Google Sign-in Simulation Overlay */}
       {oauthSimulation === "google" && (
@@ -512,7 +506,7 @@ function LoginCardContent() {
                       className="w-full text-left flex items-center gap-3 p-3 rounded-lg hover:bg-white/5 transition-colors"
                     >
                       <div className="w-8 h-8 rounded-full bg-[#3c4043] flex items-center justify-center font-bold text-sm text-white">
-                        <span className="material-symbols-outlined text-base">person_add</span>
+                        <AppIcon name="person_add" className="w-4 h-4" />
                       </div>
                       <div>
                         <p className="text-xs font-medium text-[#e8eaed]">Use another account</p>
@@ -534,7 +528,7 @@ function LoginCardContent() {
                       className="w-full py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] transition-colors text-xs font-bold text-white flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                       <span>Sign In</span>
-                      <span className="material-symbols-outlined text-base">login</span>
+                      <AppIcon name="login" className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
@@ -628,7 +622,7 @@ function LoginCardContent() {
                   className="w-full py-3 rounded-xl bg-white text-black font-bold text-xs hover:bg-neutral-200 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <span>Continue</span>
-                  <span className="material-symbols-outlined text-base">arrow_forward</span>
+                  <AppIcon name="arrow_forward" className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
@@ -658,59 +652,42 @@ export default function LoginPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#0e1511] text-[#dce4de] font-body antialiased relative overflow-x-hidden">
-      
-      {/* Background Orbs & Ambient Photo */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute inset-0 bg-[#0e1511]/80 backdrop-blur-[1px] z-10"></div>
-        <img
-          alt="FinSphere Ambient Background"
-          className="w-full h-full object-cover opacity-20 scale-105"
-          src="/screen.png"
-        />
-        <div className="absolute top-[-10%] left-[-5%] w-[400px] h-[400px] rounded-full bg-primary/20 blur-[100px] opacity-40 z-20"></div>
-        <div className="absolute bottom-[-10%] right-[-5%] w-[400px] h-[400px] rounded-full bg-secondary/10 blur-[100px] opacity-40 z-20"></div>
-      </div>
-
+    <div className="min-h-screen bg-[#090d0b] text-[#dce4de] font-body antialiased relative overflow-x-hidden">
       {/* Main Container */}
       <main className="min-h-screen flex items-center justify-center lg:justify-start relative z-10">
-        <div className="w-full h-screen flex flex-col lg:flex-row">
+        <div className="w-full min-h-screen flex flex-col lg:flex-row">
           
-          {/* Left Side: Visual Experience (Hero) */}
-          <div className="hidden lg:flex lg:w-3/5 xl:w-2/3 relative items-center justify-center p-12 overflow-hidden bg-black/20">
-            {/* Cinematic Background Image */}
-            <div className="absolute inset-0 z-0">
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0e1511] via-transparent to-[#0e1511]/50 z-10"></div>
-              <img
-                alt="FinSphere AI Visualization"
-                className="w-full h-full object-cover opacity-60 scale-105"
-                src="/screen.png"
-              />
-            </div>
-            
-            {/* Floating Branding Overlay */}
-            <div className="relative z-20 max-w-2xl animate-pulse duration-[6000ms] space-y-6">
-              <h1 className="font-heading text-5xl xl:text-6xl font-extrabold text-white leading-tight">
-                Experience the <span className="text-primary">Future</span> of Finance.
+          {/* Left Side: Product Overview Panel */}
+          <div className="hidden lg:flex lg:w-3/5 xl:w-2/3 relative items-center justify-center p-12 overflow-hidden bg-[#0b100e] border-r border-white/[0.06]">
+            <div className="relative z-20 max-w-2xl space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#101613] border border-white/[0.08] text-xs text-emerald-400 font-medium">
+                FinSphere Personal Wealth Terminal
+              </div>
+              <h1 className="font-heading text-4xl xl:text-5xl font-bold text-white leading-tight tracking-tight">
+                Unified visibility across expenses, SIP compounding, and credit health.
               </h1>
-              <p className="font-body text-lg text-on-surface-variant max-w-lg leading-relaxed">
-                Precision-engineered AI insights for the modern investor. Secure, intelligent, and designed for growth.
+              <p className="font-body text-base text-[#8a9790] max-w-lg leading-relaxed">
+                Track real-time budget pacing, simulate FICO-aligned utilization drops, calculate credit card revolving interest vs payoff, and settle utility dues in one place.
               </p>
               
-              <div className="pt-8 flex gap-6">
-                <div className="glass-card p-5 rounded-xl flex items-center gap-4 border border-white/5 bg-white/[0.02] backdrop-blur-md">
-                  <span className="material-symbols-outlined text-primary text-3xl font-bold">verified_user</span>
+              <div className="pt-4 grid grid-cols-2 gap-4 max-w-xl">
+                <div className="p-4 rounded-xl flex items-center gap-3.5 border border-white/[0.07] bg-[#101613]">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
+                    <AppIcon name="verified_user" className="w-5 h-5" />
+                  </div>
                   <div>
-                    <p className="font-heading text-sm font-bold text-white">Military-Grade Security</p>
-                    <p className="text-xs text-on-surface-variant">AES-256 Encrypted</p>
+                    <p className="font-heading text-xs font-semibold text-white">Session &amp; OTP Verification</p>
+                    <p className="text-[11px] text-[#75827b]">Hashed credentials &amp; token auth</p>
                   </div>
                 </div>
                 
-                <div className="glass-card p-5 rounded-xl flex items-center gap-4 border border-white/5 bg-white/[0.02] backdrop-blur-md">
-                  <span className="material-symbols-outlined text-primary text-3xl font-bold">speed</span>
+                <div className="p-4 rounded-xl flex items-center gap-3.5 border border-white/[0.07] bg-[#101613]">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
+                    <AppIcon name="speed" className="w-5 h-5" />
+                  </div>
                   <div>
-                    <p className="font-heading text-sm font-bold text-white">Real-time Analysis</p>
-                    <p className="text-xs text-on-surface-variant">Sub-ms Latency</p>
+                    <p className="font-heading text-xs font-semibold text-white">Deterministic Math</p>
+                    <p className="text-[11px] text-[#75827b]">Live ledger &amp; compounding models</p>
                   </div>
                 </div>
               </div>
@@ -718,7 +695,7 @@ export default function LoginPage() {
           </div>
 
           {/* Right Side: Login Form with Suspense Wrapper */}
-          <div className="w-full lg:w-2/5 xl:w-1/3 flex items-center justify-center p-6 lg:p-12 z-30 bg-[#0e1511]">
+          <div className="w-full lg:w-2/5 xl:w-1/3 flex items-center justify-center p-6 lg:p-10 z-30 bg-[#090d0b]">
             <Suspense fallback={<div className="text-primary text-sm font-bold">Initializing...</div>}>
               <LoginCardContent />
             </Suspense>

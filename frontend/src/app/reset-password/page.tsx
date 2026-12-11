@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { AppIcon } from "@/components/AppIcon";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -21,6 +22,10 @@ export default function ResetPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
     if (password !== confirmPassword) {
       setError("Passwords do not match");
       return;
@@ -32,7 +37,7 @@ export default function ResetPasswordPage() {
       const response = await fetch(`${apiBase}/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({ message: "Request failed" }));
@@ -46,13 +51,15 @@ export default function ResetPasswordPage() {
       }
       setTimeout(() => {
         router.push("/login");
-      }, 1200);
-    } catch (err: any) {
-      const isFetchError = err.message?.toLowerCase().includes("fetch") || err.name === "TypeError";
-      const isSimulated = typeof window !== "undefined" && (sessionStorage.getItem("simulated_otp_verified") === "true" || window.location.search.includes("simulated=true"));
-      
+      }, 1100);
+    } catch (err: unknown) {
+      const eObj = err as Error;
+      const isFetchError = eObj.message?.toLowerCase().includes("fetch") || eObj.name === "TypeError";
+      const isSimulated =
+        typeof window !== "undefined" &&
+        (sessionStorage.getItem("simulated_otp_verified") === "true" || window.location.search.includes("simulated=true"));
+
       if (isFetchError || isSimulated) {
-        console.warn("FinSphere API offline or unreachable. Simulating password reset success.");
         setSuccess(true);
         if (typeof window !== "undefined") {
           sessionStorage.removeItem("reset_email");
@@ -61,9 +68,9 @@ export default function ResetPasswordPage() {
         }
         setTimeout(() => {
           router.push("/login?reset_success=true");
-        }, 1200);
+        }, 1100);
       } else {
-        setError(err.message ?? "Failed to reset password. Please try again.");
+        setError(eObj.message ?? "Failed to reset password. Please try again.");
       }
     } finally {
       setBusy(false);
@@ -71,62 +78,56 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0e1511] text-[#dce4de] font-body antialiased relative overflow-x-hidden flex items-center justify-center">
-      {/* Background Orbs */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-5%] w-[400px] h-[400px] rounded-full bg-primary/20 blur-[100px] opacity-40"></div>
-        <div className="absolute bottom-[-10%] right-[-5%] w-[400px] h-[400px] rounded-full bg-secondary/10 blur-[100px] opacity-40"></div>
-      </div>
-
-      <main className="w-full max-w-md p-6 z-10 relative">
-        <div className="glass-card p-8 rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-xl shadow-2xl space-y-6">
+    <div className="min-h-screen bg-[#090d0b] text-[#dce4de] font-body antialiased flex items-center justify-center p-4">
+      <main className="w-full max-w-md">
+        <div className="bg-[#101613] p-7 rounded-2xl border border-white/[0.08] shadow-2xl space-y-6">
           <div className="text-center">
-            <div className="flex flex-col items-center gap-3.5 mb-5 text-center">
-              <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-16 h-16 object-contain rounded-2xl animate-pulse" />
-              <span className="font-heading text-xl font-extrabold text-primary tracking-tight">FinSphere AI</span>
+            <div className="flex flex-col items-center gap-2.5 mb-4">
+              <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-11 h-11 object-contain rounded-xl" />
+              <span className="font-heading text-base font-bold text-white tracking-tight">FinSphere AI</span>
             </div>
-            <h2 className="font-heading text-2xl font-bold text-white mt-4 text-center">Reset Password</h2>
-            <p className="text-on-surface-variant text-xs mt-1 text-center">Please enter your new password to regain access to your account.</p>
+            <h2 className="font-heading text-xl font-bold text-white">Reset Password</h2>
+            <p className="text-[#8a9790] text-xs mt-1">Create a strong password of at least 8 characters.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {error && <p className="text-xs text-red-400 font-bold text-left">{error}</p>}
-            
+            {error && <p className="text-xs text-red-400 font-medium">{error}</p>}
+
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-on-surface-variant" htmlFor="password">New Password</label>
+              <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="password">New Password</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">lock</span>
+                <AppIcon name="lock" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                 <input
                   name="password"
                   id="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="input-glass w-full pl-11 pr-11 py-3 rounded-xl text-white text-sm bg-white/[0.03] border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                  className="input-glass w-full pl-10 pr-10 py-2.5 rounded-lg text-white text-sm outline-none transition-all"
                   placeholder="••••••••"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-white transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#75827b] hover:text-white transition-colors"
                 >
-                  <span className="material-symbols-outlined text-lg">{showPassword ? "visibility_off" : "visibility"}</span>
+                  <AppIcon name={showPassword ? "visibility_off" : "visibility"} className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-on-surface-variant" htmlFor="confirmPassword">Confirm New Password</label>
+              <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="confirmPassword">Confirm New Password</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">lock_reset</span>
+                <AppIcon name="lock_reset" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                 <input
                   name="confirmPassword"
                   id="confirmPassword"
                   type={showPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm bg-white/[0.03] border border-white/10 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                  className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm outline-none transition-all"
                   placeholder="••••••••"
                   required
                 />
@@ -136,16 +137,16 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={busy}
-              className="btn-emerald-gradient w-full py-3.5 rounded-xl text-background font-bold text-sm flex items-center justify-center gap-2 hover:shadow-lg transition-all"
+              className="w-full py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
               {busy ? (
-                <span>Resetting...</span>
+                <span>Updating password...</span>
               ) : success ? (
-                <span>Password Reset Successfully!</span>
+                <span>Password Updated</span>
               ) : (
                 <>
                   <span>Reset Password</span>
-                  <span className="material-symbols-outlined text-lg">verified</span>
+                  <AppIcon name="verified" className="w-4 h-4" />
                 </>
               )}
             </button>

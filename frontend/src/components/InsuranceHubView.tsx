@@ -3,69 +3,80 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { getStoredSession } from "@/lib/api";
+import { currency } from "@/lib/utils";
+import { AppIcon } from "./AppIcon";
 
 interface Policy {
   id: string;
   title: string;
   provider: string;
   premium: number;
+  sumAssured: number;
   policyNo: string;
   renewalDate: string;
   deductible: number;
   type: "Health" | "Life" | "Motor";
   status: "Active" | "Pending" | "Lapsed";
-  bgUrl: string;
 }
 
 export default function InsuranceHubView({
   expenses = [],
-  onAddExpense
+  onAddExpense,
 }: {
-  expenses?: any[];
+  expenses?: Array<{ description: string }>;
   onAddExpense?: (amount: number, category: string, description: string) => Promise<void>;
 }) {
   const [session] = useState(() => getStoredSession());
-
   const income = session?.user?.monthlyIncome || 150000;
+  const annualIncome = income * 12;
 
   const dynamicPolicies: Policy[] = [
     {
       id: "1",
-      title: "Global Elite Health Plan",
-      provider: "BlueShield Prestige",
-      premium: Math.round(income * 0.00826), // e.g. 1240 for 150000 salary
+      title: "Family Floater Health Protect",
+      provider: "HDFC ERGO Optima Secure",
+      premium: Math.round(income * 0.011),
+      sumAssured: 2000000,
       policyNo: "FS-HL-88291",
-      renewalDate: expenses.some((e: any) => e.description.includes("Insurance Renewal: Global Elite Health Plan")) ? "2027-10-14" : "2026-10-14",
-      deductible: Math.round(income * 0.0033), // e.g. 500 for 150000 salary
+      renewalDate: expenses.some((e) => e.description.includes("Insurance Renewal: Family Floater Health Protect"))
+        ? "2027-10-14"
+        : "2026-12-28",
+      deductible: 0,
       type: "Health",
       status: "Active",
-      bgUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDO2FaJfvGpOekFmomir5p4x0E5ckM30273TKxvOZ0dR-h_ckiZ3iLPjMa0gHu-efQJrkqp--G3KxSyD38ZNVJDF2StNkq38yGDnOgU2Ib0Qqr5Otqk6jWaTaZYF8ChVVgQoB73vsVhB2ija4ejZoV3MWoXrX-JoToEdf-G4rd0BsQIjL-SQWAYPHxIF2VqXvASjs8qEF_so1ccYyeNp-K0muIqsoDeOliTWBhlllpQ9ogbxhY7cge8Ul7JZcxOsjIoJyyLFEnYBbYP",
     },
     {
       id: "2",
-      title: "Prestige Term Life Shield",
-      provider: "MetLife Prime",
-      premium: Math.round(income * 0.00413), // e.g. 620 for 150000 salary
+      title: "Pure Term Life Cover (Till Age 60)",
+      provider: "ICICI Prudential iProtect Smart",
+      premium: Math.round(income * 0.0085),
+      sumAssured: 20000000,
       policyNo: "FS-LF-77289",
-      renewalDate: expenses.some((e: any) => e.description.includes("Insurance Renewal: Prestige Term Life Shield")) ? "2027-11-20" : "2026-11-20",
+      renewalDate: expenses.some((e) => e.description.includes("Insurance Renewal: Pure Term Life Cover"))
+        ? "2027-11-20"
+        : "2027-01-15",
       deductible: 0,
       type: "Life",
       status: "Active",
-      bgUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuAMGKPRlA81g8p6kohS8NN6F1_cJV5X0AxOZNlPmLIes8e95BnDQ96VkMNBoEokIkatMf2uH8O9YqZ6Lz5lnS7oRQYqXwUcFGDiKz7kAMUekvekRRpzNvdO8PLygj2RtmvL87iweib7dyAKZGNtRXpp7o7OLqXzb-772hLiqge-dkG6g6xXoqi7VDgkMR89E3kfnLi5EyhTr_4iVzf_2IeSh5mbRA88u4_5GIP_jHCcvJsV_p5lm0CJT7AYmmjxAvNKn26ZVoaw3v5N",
     },
   ];
 
+  // Real Human Life Value (HLV) benchmark: 12x annual income
+  const recommendedTermCover = annualIncome * 12;
+  const activeLifeCover = dynamicPolicies.filter((p) => p.type === "Life").reduce((s, p) => s + p.sumAssured, 0);
+  const lifeCoverRatio = Math.min(100, Math.round((activeLifeCover / recommendedTermCover) * 100));
+
   const [activeTab, setActiveTab] = useState<"all" | "Health" | "Life" | "Motor">("all");
   const [calculatorState, setCalculatorState] = useState({
-    type: "Health" as "Health" | "Life" | "Motor",
-    coverAmount: Math.round(income * 33.33), // e.g. 5000000 (50L) for 150000 salary
-    age: 28,
+    type: "Life" as "Health" | "Life" | "Motor",
+    coverAmount: 10000000,
+    age: 30,
     smoker: false,
   });
 
   const [showClaimModal, setShowClaimModal] = useState<Policy | null>(null);
   const [claimSuccess, setClaimSuccess] = useState(false);
-  const [calculatedPremium, setCalculatedPremium] = useState<number | null>(null);
+  const [calculatedAnnual, setCalculatedAnnual] = useState<number | null>(null);
   const [toastMsg, setToastMsg] = useState("");
 
   const filteredPolicies = activeTab === "all" ? dynamicPolicies : dynamicPolicies.filter((p) => p.type === activeTab);
@@ -76,154 +87,168 @@ export default function InsuranceHubView({
     setTimeout(() => {
       setClaimSuccess(false);
       setShowClaimModal(null);
-    }, 2000);
+    }, 1800);
   };
 
   const handleCalculate = (e: React.FormEvent) => {
     e.preventDefault();
-    let base = 0;
-    if (calculatorState.type === "Health") {
-      base = (calculatorState.coverAmount * 0.002) + (calculatorState.age * 150);
-    } else if (calculatorState.type === "Life") {
-      base = (calculatorState.coverAmount * 0.0005) + (calculatorState.age * 80);
+    const ageFactor = Math.max(0.8, 1 + (calculatorState.age - 25) * 0.045);
+    let annual = 0;
+    if (calculatorState.type === "Life") {
+      // Pure term actuarial rate ~₹1,050 per ₹10L cover at age 25, scaling with age
+      annual = (calculatorState.coverAmount / 1000000) * 1050 * ageFactor;
+    } else if (calculatorState.type === "Health") {
+      annual = 9500 + (calculatorState.coverAmount / 1000000) * 3200 * ageFactor;
     } else {
-      base = (calculatorState.coverAmount * 0.01) + 2000;
+      // Motor OD + TP (~2.1% IDV)
+      annual = calculatorState.coverAmount * 0.021;
     }
-    if (calculatorState.smoker) base *= 1.35;
-    setCalculatedPremium(Math.round(base / 12));
+    if (calculatorState.smoker && calculatorState.type !== "Motor") {
+      annual *= 1.4;
+    }
+    setCalculatedAnnual(Math.round(annual));
   };
 
   const handleRenew = async (id: string) => {
     const policy = dynamicPolicies.find((p) => p.id === id);
     if (policy && onAddExpense) {
       await onAddExpense(policy.premium, "Health", `Insurance Renewal: ${policy.title}`);
-      setToastMsg(`Policy "${policy.title}" successfully renewed for ₹${policy.premium.toLocaleString()}!`);
+      setToastMsg(`Renewed "${policy.title}" (${currency(policy.premium)}) and posted to Expenses.`);
       setTimeout(() => setToastMsg(""), 3500);
     }
   };
 
   return (
     <div className="space-y-6">
-      
-      {/* View Header */}
-      <div>
-        <h2 className="font-display-lg text-4xl font-extrabold tracking-tight">Coverage &amp; Insurance Hub</h2>
-        <p className="text-on-surface-variant text-base">Your unified coverage asset portfolio, monitored for smart premium optimization.</p>
+      <div className="border-b border-white/[0.06] pb-5">
+        <h2 className="font-heading text-2xl md:text-3xl font-semibold tracking-tight text-white">Coverage &amp; Insurance Hub</h2>
+        <p className="text-[#8a9790] text-sm mt-1">
+          Human Life Value (HLV) adequacy audit, active policy tracking, and actuarial premium estimator.
+        </p>
       </div>
 
-      <div className="grid grid-cols-12 gap-6">
-        
-        {/* Left Side: Advisor & Calculator */}
-        <div className="col-span-12 lg:col-span-4 space-y-6">
-          
-          {/* AI Advisor widget */}
-          <div className="glass-card p-6 rounded-3xl relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-[50px] rounded-full"></div>
-            <div className="flex items-center gap-2 mb-4">
-              <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>bolt</span>
-              <h4 className="font-bold text-sm text-primary uppercase tracking-wider">AI Coverage Check</h4>
+      <div className="grid grid-cols-12 gap-5">
+        {/* Left Rail */}
+        <div className="col-span-12 lg:col-span-4 space-y-5">
+          {/* HLV Adequacy Audit */}
+          <div className="bg-[#101613] border border-white/[0.07] p-5 rounded-xl space-y-4">
+            <div className="flex items-center gap-2">
+              <AppIcon name="shield" className="w-4 h-4 text-emerald-400" />
+              <h4 className="font-semibold text-sm text-white">Protection Adequacy Audit</h4>
             </div>
-            
-            <div className="space-y-4">
-              <div className="p-4 bg-primary/5 rounded-xl border border-primary/20 ai-pulse text-xs leading-relaxed text-on-surface-variant">
-                Your Health premium index is <span className="text-primary font-bold">12% higher</span> than similar active profiles. Aegis Blue Shield has a matching coverage plan saving ₹8,400/year.
+
+            <div className="p-3.5 bg-[#0b100e] rounded-lg border border-white/[0.06] text-xs space-y-2 tabular-nums">
+              <div className="flex justify-between">
+                <span className="text-[#8a9790]">Recommended Term (12× Annual)</span>
+                <span className="text-white font-semibold">{currency(recommendedTermCover)}</span>
               </div>
-              <div className="flex justify-between items-center p-3 bg-white/5 rounded-xl text-xs border border-white/5">
-                <span>Coverage Health Rating</span>
-                <span className="text-primary font-bold">94 / 100</span>
+              <div className="flex justify-between">
+                <span className="text-[#8a9790]">Active Term Sum Assured</span>
+                <span className="text-emerald-400 font-semibold">{currency(activeLifeCover)}</span>
               </div>
+              <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden mt-1">
+                <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${lifeCoverRatio}%` }} />
+              </div>
+              <p className="text-[11px] text-[#75827b]">
+                {activeLifeCover >= recommendedTermCover
+                  ? "Term protection meets 12× annual income replacement benchmark."
+                  : `Coverage gap of ${currency(recommendedTermCover - activeLifeCover)} recommended via pure term top-up.`}
+              </p>
             </div>
           </div>
 
           {/* Premium Estimator */}
-          <div className="glass-card p-6 rounded-3xl space-y-4 border border-white/10">
-            <h4 className="font-bold text-sm text-white flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary">calculate</span>
-              Premium Calculator
+          <div className="bg-[#101613] p-5 rounded-xl space-y-4 border border-white/[0.07]">
+            <h4 className="font-semibold text-sm text-white flex items-center gap-2">
+              <AppIcon name="calculate" className="w-4 h-4 text-emerald-400" />
+              Premium Estimator
             </h4>
-            
-            <form onSubmit={handleCalculate} className="space-y-4 text-xs">
+
+            <form onSubmit={handleCalculate} className="space-y-3.5 text-xs">
               <div className="space-y-1">
-                <label className="text-on-surface-variant font-semibold">Coverage Type</label>
+                <label className="text-[#aeb9b3] font-medium">Policy Type</label>
                 <select
                   value={calculatorState.type}
-                  onChange={(e) => setCalculatorState((prev) => ({ ...prev, type: e.target.value as any }))}
-                  className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-on-surface focus:ring-1 focus:ring-primary"
+                  onChange={(e) => setCalculatorState((prev) => ({ ...prev, type: e.target.value as "Health" | "Life" | "Motor" }))}
+                  className="w-full bg-[#0b100e] border border-white/[0.08] rounded-lg px-3 py-2 text-white outline-none"
                 >
-                  <option value="Health">Health Insurance</option>
-                  <option value="Life">Term Life Shield</option>
-                  <option value="Motor">Motor Insurance</option>
+                  <option value="Life">Pure Term Life</option>
+                  <option value="Health">Family Health Floater</option>
+                  <option value="Motor">Comprehensive Motor</option>
                 </select>
               </div>
 
               <div className="space-y-1">
-                <label className="text-on-surface-variant font-semibold">Sum Assured (₹)</label>
+                <label className="text-[#aeb9b3] font-medium">Sum Assured / IDV</label>
                 <select
                   value={calculatorState.coverAmount}
                   onChange={(e) => setCalculatorState((prev) => ({ ...prev, coverAmount: Number(e.target.value) }))}
-                  className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-on-surface focus:ring-1 focus:ring-primary"
+                  className="w-full bg-[#0b100e] border border-white/[0.08] rounded-lg px-3 py-2 text-white outline-none"
                 >
                   <option value={1000000}>₹10,00,000 (10 Lakh)</option>
-                  <option value={5000000}>₹50,00,000 (50 Lakh)</option>
+                  <option value={2500000}>₹25,00,000 (25 Lakh)</option>
                   <option value={10000000}>₹1,00,00,000 (1 Crore)</option>
+                  <option value={20000000}>₹2,00,00,000 (2 Crore)</option>
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 items-center">
                 <div className="space-y-1">
-                  <label className="text-on-surface-variant font-semibold">Age (Years)</label>
+                  <label className="text-[#aeb9b3] font-medium">Age (Years)</label>
                   <input
                     type="number"
+                    min={18}
+                    max={70}
                     value={calculatorState.age}
                     onChange={(e) => setCalculatorState((prev) => ({ ...prev, age: Number(e.target.value) }))}
-                    className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-on-surface focus:ring-1 focus:ring-primary"
+                    className="w-full input-glass rounded-lg px-3 py-2 text-white outline-none"
                   />
                 </div>
-                <div className="flex items-center gap-2 pt-5">
+                <label className="flex items-center gap-2 pt-4 cursor-pointer text-[#aeb9b3]">
                   <input
                     type="checkbox"
                     checked={calculatorState.smoker}
                     onChange={(e) => setCalculatorState((prev) => ({ ...prev, smoker: e.target.checked }))}
-                    className="rounded bg-white/5 border-white/10 text-primary focus:ring-primary focus:ring-offset-0"
-                    id="smoker"
+                    className="rounded accent-emerald-500"
                   />
-                  <label htmlFor="smoker" className="text-on-surface-variant font-semibold select-none cursor-pointer">Smoker</label>
-                </div>
+                  <span>Tobacco / Smoker</span>
+                </label>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-primary text-background font-bold rounded-xl hover:brightness-110 active:scale-95 transition-all"
+                className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold rounded-lg transition-colors"
               >
-                Estimate Premium
+                Calculate Indicative Quote
               </button>
             </form>
 
-            {calculatedPremium !== null && (
-              <motion.div
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="p-3 bg-white/5 rounded-xl border border-white/5 text-center text-xs"
-              >
-                <p className="text-on-surface-variant">Estimated Premium (Monthly)</p>
-                <p className="text-xl font-bold text-primary mt-1">₹{calculatedPremium.toLocaleString()}/mo</p>
+            {calculatedAnnual !== null && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-3.5 bg-[#0b100e] rounded-lg border border-white/[0.06] text-xs space-y-1 tabular-nums">
+                <div className="flex justify-between">
+                  <span className="text-[#8a9790]">Estimated Annual Premium</span>
+                  <span className="text-white font-semibold">{currency(calculatedAnnual)}/yr</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#8a9790]">Monthly Equivalent</span>
+                  <span className="text-emerald-400 font-semibold">{currency(Math.round(calculatedAnnual / 12))}/mo</span>
+                </div>
               </motion.div>
             )}
           </div>
-
         </div>
 
-        {/* Right Side: Policy Listing */}
+        {/* Policy Portfolio */}
         <div className="col-span-12 lg:col-span-8 space-y-4">
-          <div className="flex gap-2 border-b border-white/5 pb-2">
-            {["all", "Health", "Life", "Motor"].map((tab) => (
+          <div className="flex gap-2 border-b border-white/[0.06] pb-3">
+            {(["all", "Health", "Life", "Motor"] as const).map((tab) => (
               <button
                 key={tab}
-                onClick={() => setActiveTab(tab as any)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold border ${
+                onClick={() => setActiveTab(tab)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                   activeTab === tab
-                    ? "bg-primary text-background border-primary"
-                    : "bg-white/5 text-on-surface-variant border-transparent hover:text-white"
+                    ? "bg-emerald-500 text-[#052e1e] border-emerald-500 font-semibold"
+                    : "bg-[#101613] text-[#8a9790] border-white/[0.07] hover:text-white"
                 }`}
               >
                 {tab === "all" ? "All Policies" : tab}
@@ -233,129 +258,113 @@ export default function InsuranceHubView({
 
           <div className="space-y-4">
             {filteredPolicies.map((p) => (
-              <div key={p.id} className="glass-card rounded-3xl overflow-hidden border border-white/5 hover:border-primary/20 transition-all flex flex-col md:flex-row">
-                <div className="w-full md:w-1/3 min-h-[160px] relative">
-                  <div
-                    className="w-full h-full bg-cover bg-center"
-                    style={{ backgroundImage: `url('${p.bgUrl}')` }}
-                  ></div>
-                  <span className="absolute top-4 left-4 bg-primary text-background px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider">
-                    {p.status}
-                  </span>
+              <div key={p.id} className="bg-[#101613] rounded-xl p-5 border border-white/[0.07] hover:border-white/[0.14] transition-colors space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                      <AppIcon name={p.type === "Health" ? "medical_services" : "shield"} className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-semibold text-base text-white">{p.title}</h4>
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-medium">{p.status}</span>
+                      </div>
+                      <p className="text-xs text-[#8a9790]">{p.provider}</p>
+                    </div>
+                  </div>
+                  <div className="text-left sm:text-right tabular-nums">
+                    <p className="text-lg font-semibold text-white">
+                      {currency(p.premium)}
+                      <span className="text-xs text-[#75827b] font-normal">/mo</span>
+                    </p>
+                    <p className="text-xs text-emerald-400">Cover {currency(p.sumAssured)}</p>
+                  </div>
                 </div>
-                <div className="w-full md:w-2/3 p-5 flex flex-col justify-between space-y-4">
-                  <div className="flex justify-between items-start gap-4">
-                    <div>
-                      <h4 className="font-bold text-base text-white">{p.title}</h4>
-                      <p className="text-xs text-on-surface-variant mt-0.5">Provider: {p.provider}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xl font-bold text-primary">₹{p.premium.toLocaleString()}<span className="text-[10px] text-on-surface-variant font-medium">/mo</span></p>
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4 my-2 border-y border-white/5 py-3 text-xs">
-                    <div>
-                      <p className="text-[10px] text-on-surface-variant uppercase font-semibold">Policy Number</p>
-                      <p className="font-bold text-white font-mono mt-0.5">{p.policyNo}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-on-surface-variant uppercase font-semibold">Renewal Date</p>
-                      <p className="font-bold text-white mt-0.5">{p.renewalDate}</p>
-                    </div>
-                    <div className="hidden md:block">
-                      <p className="text-[10px] text-on-surface-variant uppercase font-semibold">Deductible</p>
-                      <p className="font-bold text-white mt-0.5">₹{p.deductible.toLocaleString()}</p>
-                    </div>
+                <div className="grid grid-cols-3 gap-4 border-y border-white/[0.06] py-3 text-xs tabular-nums">
+                  <div>
+                    <p className="text-[11px] text-[#75827b]">Policy Number</p>
+                    <p className="font-medium text-white font-mono mt-0.5">{p.policyNo}</p>
                   </div>
+                  <div>
+                    <p className="text-[11px] text-[#75827b]">Next Renewal</p>
+                    <p className="font-medium text-white mt-0.5">{p.renewalDate}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-[#75827b]">Deductible</p>
+                    <p className="font-medium text-white mt-0.5">{currency(p.deductible)}</p>
+                  </div>
+                </div>
 
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setShowClaimModal(p)}
-                      className="flex-1 py-2 rounded-xl bg-white/5 text-xs text-white hover:bg-white/10 font-bold border border-white/10"
-                    >
-                      File Claim
-                    </button>
-                    <button
-                      onClick={() => handleRenew(p.id)}
-                      className="flex-1 py-2 btn-emerald-gradient rounded-xl font-bold text-xs text-background"
-                    >
-                      Quick Renew
-                    </button>
-                  </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowClaimModal(p)}
+                    className="flex-1 py-2 rounded-lg bg-white/[0.05] text-xs text-white hover:bg-white/[0.09] font-medium border border-white/[0.08]"
+                  >
+                    File Claim
+                  </button>
+                  <button
+                    onClick={() => handleRenew(p.id)}
+                    className="flex-1 py-2 bg-emerald-500 hover:bg-emerald-400 rounded-lg font-semibold text-xs text-[#052e1e]"
+                  >
+                    Pay Premium ({currency(p.premium)})
+                  </button>
                 </div>
               </div>
             ))}
+
+            {filteredPolicies.length === 0 && (
+              <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-8 text-center text-xs text-[#8a9790]">
+                No policies found under &quot;{activeTab}&quot;.
+              </div>
+            )}
           </div>
         </div>
-
       </div>
 
-      {/* File Claim Dialog Modal */}
+      {/* File Claim Modal */}
       {showClaimModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div onClick={() => setShowClaimModal(null)} className="fixed inset-0 bg-background/80 backdrop-blur-sm z-0" />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="glass-card w-full max-w-md p-6 rounded-3xl z-10 relative space-y-4"
-          >
-            <div className="flex justify-between items-center mb-2">
-              <h3 className="font-bold text-white text-base">File Claim Request</h3>
-              <button onClick={() => setShowClaimModal(null)} className="text-on-surface-variant hover:text-white transition-colors">
-                <span className="material-symbols-outlined">close</span>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[#101613] border border-white/[0.1] w-full max-w-md p-6 rounded-xl relative space-y-4">
+            <div className="flex justify-between items-center">
+              <h3 className="font-semibold text-white text-base">Submit Claim Notice</h3>
+              <button onClick={() => setShowClaimModal(null)} className="text-[#7f8c85] hover:text-white">
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
             </div>
 
             {claimSuccess ? (
-              <div className="text-center py-6 space-y-3">
-                <span className="material-symbols-outlined text-4xl text-primary animate-bounce">check_circle</span>
-                <p className="text-xs font-semibold text-white">Claim Request Submitted Successfully!</p>
-                <p className="text-[10px] text-on-surface-variant">Reference ID: CLM-{Math.floor(Math.random() * 899999 + 100000)}</p>
+              <div className="text-center py-6 space-y-2.5">
+                <AppIcon name="check_circle" className="w-9 h-9 text-emerald-400 mx-auto" />
+                <p className="text-xs font-semibold text-white">Claim Intimation Registered</p>
+                <p className="text-[11px] text-[#8a9790] font-mono">REF: CLM-{Math.floor(Math.random() * 899999 + 100000)}</p>
               </div>
             ) : (
               <form onSubmit={handleClaimSubmit} className="space-y-4 text-xs">
-                <div className="space-y-1">
-                  <label className="text-on-surface-variant font-semibold">Claim Amount (₹)</label>
-                  <input
-                    type="number"
-                    required
-                    placeholder="e.g. 50,000"
-                    className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-on-surface focus:ring-1 focus:ring-primary"
-                  />
+                <div>
+                  <label className="text-[#aeb9b3] font-medium block mb-1">Claim Amount (₹)</label>
+                  <input type="number" required placeholder="e.g. 50000" className="w-full input-glass rounded-lg px-3.5 py-2 text-white outline-none" />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-on-surface-variant font-semibold">Claim Description / Reason</label>
-                  <textarea
-                    required
-                    rows={3}
-                    placeholder="Provide details about the accident or treatment..."
-                    className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-on-surface focus:ring-1 focus:ring-primary"
-                  />
+                <div>
+                  <label className="text-[#aeb9b3] font-medium block mb-1">Hospitalization / Incident Details</label>
+                  <textarea required rows={3} placeholder="Brief summary..." className="w-full input-glass rounded-lg px-3.5 py-2 text-white outline-none" />
                 </div>
                 <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowClaimModal(null)}
-                    className="flex-1 py-2.5 bg-white/5 rounded-xl font-semibold hover:bg-white/10 text-on-surface"
-                  >
+                  <button type="button" onClick={() => setShowClaimModal(null)} className="flex-1 py-2 bg-white/[0.05] rounded-lg font-medium text-white">
                     Cancel
                   </button>
-                  <button
-                    type="submit"
-                    className="flex-1 py-2.5 btn-emerald-gradient rounded-xl font-bold text-xs"
-                  >
+                  <button type="submit" className="flex-1 py-2 bg-emerald-500 text-[#052e1e] rounded-lg font-semibold">
                     Submit Claim
                   </button>
                 </div>
               </form>
             )}
-          </motion.div>
+          </div>
         </div>
       )}
 
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-[120] glass-card border border-primary/30 px-5 py-3 rounded-xl text-xs font-semibold text-primary shadow-2xl">
+        <div className="fixed bottom-6 right-6 z-[120] bg-[#141c18] border border-white/[0.12] px-4 py-2.5 rounded-xl text-xs font-medium text-white shadow-2xl">
           {toastMsg}
         </div>
       )}

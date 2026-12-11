@@ -1,46 +1,57 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import type { Investment, InvestmentType } from "@/shared";
 import { currency } from "@/lib/utils";
+import { AppIcon } from "./AppIcon";
 
 export default function MutualFundPortfolio({
   investments = [],
-  onBuyHolding
+  onBuyHolding,
 }: {
   investments?: Investment[];
   onBuyHolding?: (name: string, assetType: InvestmentType, amount: number) => Promise<void>;
 }) {
-  const mfAssets = investments.filter(
-    (i) => i.assetType === "Mutual Fund" || i.assetType === "SIP"
-  );
+  const mfAssets = investments.filter((i) => i.assetType === "Mutual Fund" || i.assetType === "SIP");
 
   const defaultMfAssets: Investment[] = [
-    { id: "def_1", name: "Vanguard S&P 500 Index", assetType: "Mutual Fund", investedAmount: 120000, currentValue: 148200, userId: "demo" },
-    { id: "def_2", name: "Fidelity Blue Chip Growth", assetType: "Mutual Fund", investedAmount: 85000, currentValue: 112400, userId: "demo" },
-    { id: "def_3", name: "PIMCO Income Fund", assetType: "Mutual Fund", investedAmount: 50000, currentValue: 54100, userId: "demo" },
-    { id: "def_4", name: "FinSphere Bluechip Growth Fund", assetType: "SIP", investedAmount: 40000, currentValue: 45000, userId: "demo" }
+    { id: "def_1", name: "Nifty 50 Index Direct Plan Growth", assetType: "Mutual Fund", investedAmount: 180000, currentValue: 214500, userId: "demo" },
+    { id: "def_2", name: "Parag Parikh Flexi Cap Direct", assetType: "Mutual Fund", investedAmount: 100000, currentValue: 120000, userId: "demo" },
   ];
 
   const activeMfAssets = mfAssets.length > 0 ? mfAssets : defaultMfAssets;
 
-  const totalInvested = activeMfAssets.reduce((sum, item) => sum + item.investedAmount, 0);
-  const totalValue = activeMfAssets.reduce((sum, item) => sum + item.currentValue, 0);
-  const xirr = totalInvested > 0 ? ((totalValue - totalInvested) / totalInvested) * 100 : 24.8;
+  const totalPortfolioValue = investments.reduce((sum, item) => sum + item.currentValue, 0);
+  const totalMfInvested = activeMfAssets.reduce((sum, item) => sum + item.investedAmount, 0);
+  const totalMfValue = activeMfAssets.reduce((sum, item) => sum + item.currentValue, 0);
+  const absReturnPct = totalMfInvested > 0 ? ((totalMfValue - totalMfInvested) / totalMfInvested) * 100 : 0;
+
   const [isRebalanced, setIsRebalanced] = useState(false);
   const [rebalancing, setRebalancing] = useState(false);
-  const [techWeight, setTechWeight] = useState(42);
-  const [selectedFundDetail, setSelectedFundDetail] = useState<{ title: string; ytm: string; risk: string; desc: string } | null>(null);
+  const [selectedFundDetail, setSelectedFundDetail] = useState<{ title: string; cagr: string; risk: string; desc: string } | null>(null);
   const [showAllModal, setShowAllModal] = useState(false);
+
+  // Real rebalance weight analysis: benchmark 70% Equity/MF vs 30% Defensive/Gold
+  const rebalancePlan = useMemo(() => {
+    const baseTotal = totalPortfolioValue > 0 ? totalPortfolioValue : totalMfValue;
+    const goldDebtVal = investments
+      .filter((i) => i.assetType === "Gold" || i.name.toLowerCase().includes("debt") || i.name.toLowerCase().includes("bond"))
+      .reduce((s, i) => s + i.currentValue, 0);
+    const equityVal = Math.max(0, baseTotal - goldDebtVal);
+    const actualEquityPct = baseTotal > 0 ? Math.round((equityVal / baseTotal) * 100) : 70;
+    const targetEquityPct = 70;
+    const driftPct = actualEquityPct - targetEquityPct;
+    const rebalanceDelta = Math.max(10000, Math.round(Math.abs(driftPct / 100) * baseTotal));
+    return { actualEquityPct, targetEquityPct, driftPct, rebalanceDelta };
+  }, [investments, totalPortfolioValue, totalMfValue]);
 
   const handleRebalance = async () => {
     setRebalancing(true);
     try {
       if (onBuyHolding) {
-        await onBuyHolding("FinSphere Dynamic Debt Shield", "Mutual Fund", 24500);
+        await onBuyHolding("Short Duration Corporate Bond Fund", "Mutual Fund", rebalancePlan.rebalanceDelta);
       }
       setIsRebalanced(true);
-      setTechWeight(35);
     } finally {
       setRebalancing(false);
     }
@@ -49,182 +60,175 @@ export default function MutualFundPortfolio({
   return (
     <div className="space-y-6">
       {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-2">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
         <div>
-          <span className="font-label-sm text-primary text-xs uppercase tracking-widest font-semibold">Portfolio Overview</span>
-          <h2 className="font-display-lg text-4xl font-extrabold tracking-tight text-white mt-1">Mutual Fund Portfolio</h2>
-          <p className="text-on-surface-variant text-base mt-1">Track mutual fund assets, portfolio health, and receive smart AI rebalancing recommendations.</p>
+          <h2 className="font-heading text-2xl md:text-3xl font-semibold tracking-tight text-white">Mutual Fund Portfolio</h2>
+          <p className="text-[#8a9790] text-sm mt-1">Direct plan NAV valuation, equity-vs-debt balance, and fund discovery.</p>
         </div>
-        <div className="flex gap-4">
-          <div className="glass-card px-6 py-3 rounded-2xl flex flex-col justify-center">
-            <span className="font-label-sm text-on-surface-variant text-[11px] uppercase tracking-wider font-semibold">Portfolio Value</span>
-            <span className="font-headline-lg text-2xl font-bold text-on-surface mt-0.5">{currency(totalValue)}</span>
+        <div className="flex gap-3">
+          <div className="bg-[#101613] border border-white/[0.07] px-4 py-2 rounded-lg">
+            <span className="text-[#75827b] text-[11px] block">Mutual Fund Value</span>
+            <span className="text-base font-semibold text-white tabular-nums">{currency(totalMfValue)}</span>
           </div>
-          <div className="glass-card px-6 py-3 rounded-2xl flex flex-col justify-center border border-primary/20">
-            <span className="font-label-sm text-primary text-[11px] uppercase tracking-wider font-semibold">Current XIRR</span>
-            <div className="flex items-center gap-1 mt-0.5">
-              <span className="font-headline-lg text-2xl font-bold text-primary">{xirr.toFixed(1)}%</span>
-              <span className="material-symbols-outlined text-primary text-sm font-bold animate-bounce">trending_up</span>
+          <div className="bg-[#101613] border border-emerald-500/25 px-4 py-2 rounded-lg">
+            <span className="text-[#75827b] text-[11px] block">Net Return</span>
+            <div className="flex items-center gap-1">
+              <span className="text-base font-semibold text-emerald-400 tabular-nums">
+                {absReturnPct >= 0 ? "+" : ""}
+                {absReturnPct.toFixed(1)}%
+              </span>
+              <AppIcon name="trending_up" className="w-4 h-4 text-emerald-400" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bento Grid Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Health Score */}
-        <div className="col-span-12 lg:col-span-4 glass-card p-6 rounded-3xl relative overflow-hidden group">
-          <div className="absolute -right-12 -top-12 w-48 h-48 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-all duration-500"></div>
-          <div className="relative z-10">
-            <div className="flex justify-between items-start mb-6">
-              <h3 className="font-headline-md text-xl font-bold text-on-surface">Health Score</h3>
-              <span className="material-symbols-outlined text-primary text-2xl">verified_user</span>
-            </div>
-            <div className="flex flex-col items-center justify-center py-4">
-              <div className="relative w-40 h-40 flex items-center justify-center">
-                <svg className="w-full h-full -rotate-90">
-                  <circle cx="80" cy="80" fill="transparent" r="70" stroke="rgba(255,255,255,0.03)" strokeWidth="12"></circle>
-                  <circle
-                    className="text-primary glow-accent animate-pulse"
-                    cx="80"
-                    cy="80"
-                    fill="transparent"
-                    r="70"
-                    stroke="currentColor"
-                    strokeWidth="12"
-                    strokeDasharray="440"
-                    strokeDashoffset={isRebalanced ? "18" : "44"}
-                    strokeLinecap="round"
-                    style={{ transition: "stroke-dashoffset 1s ease" }}
-                  ></circle>
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-display-lg text-4xl font-extrabold text-on-surface">{isRebalanced ? "96" : "92"}</span>
-                  <span className="font-label-sm text-[10px] text-primary uppercase font-bold tracking-widest mt-1">Excellent</span>
-                </div>
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Diversification Score */}
+        <div className="col-span-12 lg:col-span-4 bg-[#101613] border border-white/[0.07] p-6 rounded-xl flex flex-col justify-between">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-base font-semibold text-white">Allocation Balance</h3>
+            <AppIcon name="verified_user" className="w-5 h-5 text-emerald-400" />
+          </div>
+          <div className="flex flex-col items-center justify-center py-2">
+            <div className="relative w-36 h-36 flex items-center justify-center">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 160 160">
+                <circle cx="80" cy="80" fill="transparent" r="66" stroke="rgba(255,255,255,0.06)" strokeWidth="12" />
+                <circle
+                  cx="80"
+                  cy="80"
+                  fill="transparent"
+                  r="66"
+                  stroke="#10b981"
+                  strokeWidth="12"
+                  strokeDasharray="414.7"
+                  strokeDashoffset={isRebalanced ? "24" : String(Math.min(180, Math.abs(rebalancePlan.driftPct) * 3 + 28))}
+                  strokeLinecap="round"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-3xl font-semibold text-white tabular-nums">
+                  {isRebalanced ? 95 : Math.max(60, 95 - Math.abs(rebalancePlan.driftPct))}
+                </span>
+                <span className="text-[11px] text-emerald-400 font-medium">Balanced</span>
               </div>
             </div>
-            <p className="font-body-md text-sm text-on-surface-variant text-center mt-4 px-2">
-              Your portfolio is well-diversified across large-cap and aggressive growth funds. Risk exposure is optimal.
-            </p>
           </div>
+          <p className="text-xs text-[#8a9790] text-center mt-2">
+            Equity share sits at {isRebalanced ? rebalancePlan.targetEquityPct : rebalancePlan.actualEquityPct}% vs {rebalancePlan.targetEquityPct}% benchmark.
+          </p>
         </div>
 
-        {/* AI Rebalance */}
-        <div className="col-span-12 lg:col-span-8 glass-card p-6 rounded-3xl relative overflow-hidden flex flex-col justify-between">
-          <div className="absolute inset-0 pointer-events-none bg-gradient-to-r from-primary/5 via-transparent to-transparent"></div>
-          <div className="relative z-10 space-y-6">
-            <div className="flex items-center gap-2">
-              <div className="p-2 bg-primary/10 rounded-lg text-primary">
-                <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>psychology</span>
+        {/* Rebalance Desk */}
+        <div className="col-span-12 lg:col-span-8 bg-[#101613] border border-white/[0.07] p-6 rounded-xl flex flex-col justify-between">
+          <div className="space-y-5">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-400">
+                <AppIcon name="balance" className="w-5 h-5" />
               </div>
-              <h3 className="font-headline-md text-xl font-bold text-on-surface">AI Rebalance Advisor</h3>
+              <h3 className="text-base font-semibold text-white">Target Weight Rebalancer</h3>
             </div>
-            <p className="font-body-md text-sm text-on-surface-variant leading-relaxed">
+            <p className="text-xs text-[#94a19a] leading-relaxed">
               {isRebalanced ? (
-                <span className="text-primary font-semibold flex items-center gap-2">
-                  <span className="material-symbols-outlined">check_circle</span>
-                  Rebalance executed successfully! Your sector allocation is now perfectly aligned with target weights.
+                <span className="text-emerald-400 font-medium flex items-center gap-1.5">
+                  <AppIcon name="check_circle" className="w-4 h-4" />
+                  Debt shield tranche added. Portfolio mix is aligned with your 70/30 risk model.
                 </span>
               ) : (
                 <span>
-                  FinSphere AI has detected a drift in your sector allocation. Rebalancing now could potentially increase your annualized returns by{" "}
-                  <strong className="text-primary font-bold">2.4%</strong>.
+                  Your current equity concentration is{" "}
+                  <strong className="text-white tabular-nums">{rebalancePlan.actualEquityPct}%</strong> compared to a target of{" "}
+                  <strong className="text-white">70% Equity / 30% Debt &amp; Gold</strong>.
                 </span>
               )}
             </p>
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
-                <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                  <span className="text-on-surface-variant">Current Tech Weight</span>
-                  <span className={isRebalanced ? "text-primary font-bold" : "text-on-surface"}>{techWeight}%</span>
+                <div className="flex items-center justify-between text-xs mb-1.5 tabular-nums">
+                  <span className="text-[#8a9790]">Current Equity Allocation</span>
+                  <span className="font-semibold text-white">{isRebalanced ? 70 : rebalancePlan.actualEquityPct}%</span>
                 </div>
-                <div className="w-full bg-white/5 h-2.5 rounded-full overflow-hidden">
-                  <div className="bg-primary h-full transition-all duration-1000" style={{ width: `${techWeight}%` }}></div>
+                <div className="w-full bg-white/[0.06] h-2 rounded-full overflow-hidden">
+                  <div className="bg-emerald-500 h-full transition-all duration-500" style={{ width: `${isRebalanced ? 70 : rebalancePlan.actualEquityPct}%` }} />
                 </div>
               </div>
               <div>
-                <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                  <span className="text-on-surface-variant">Recommended Tech Target</span>
-                  <span className="text-primary">35%</span>
+                <div className="flex items-center justify-between text-xs mb-1.5 tabular-nums">
+                  <span className="text-[#8a9790]">Recommended Equity Benchmark</span>
+                  <span className="text-emerald-400 font-semibold">70%</span>
                 </div>
-                <div className="w-full bg-white/5 h-2.5 rounded-full overflow-hidden border border-primary/20">
-                  <div className="bg-primary/40 h-full" style={{ width: "35%" }}></div>
+                <div className="w-full bg-white/[0.06] h-2 rounded-full overflow-hidden">
+                  <div className="bg-white/25 h-full" style={{ width: "70%" }} />
                 </div>
               </div>
             </div>
           </div>
-          <div className="relative z-10 flex flex-col md:flex-row justify-between items-center md:items-end border-t border-white/5 pt-6 mt-6">
-            <div className="text-center md:text-left mb-4 md:mb-0">
-              <div className="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider font-bold">Action Recommended</div>
-              <div className={`font-headline-md text-lg font-extrabold ${isRebalanced ? "text-on-surface-variant line-through" : "text-primary"}`}>
-                Shift ₹24,500.00
-              </div>
-              <div className="font-label-sm text-xs text-on-surface-variant mt-0.5">From Growth to Debt Funds</div>
+
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-t border-white/[0.06] pt-4 mt-5">
+            <div>
+              <span className="text-[11px] text-[#75827b]">Suggested Action</span>
+              <p className={`text-sm font-semibold tabular-nums ${isRebalanced ? "text-[#75827b] line-through" : "text-white"}`}>
+                Allocate {currency(rebalancePlan.rebalanceDelta)} to Debt Shield
+              </p>
             </div>
             <button
               onClick={handleRebalance}
               disabled={isRebalanced || rebalancing}
-              className={`px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all group text-xs ${
+              className={`px-5 py-2.5 rounded-lg font-semibold flex items-center gap-2 transition-colors text-xs ${
                 isRebalanced
-                  ? "bg-white/5 text-on-surface-variant/40 border border-white/5 cursor-not-allowed"
-                  : "bg-primary text-on-primary hover:shadow-lg hover:shadow-primary/20 active:scale-95"
+                  ? "bg-white/[0.05] text-[#66736c] cursor-not-allowed"
+                  : "bg-emerald-500 hover:bg-emerald-400 text-[#052e1e]"
               }`}
             >
-              <span>{rebalancing ? "Rebalancing..." : isRebalanced ? "Rebalanced" : "Execute AI Recommendation"}</span>
-              {!isRebalanced && !rebalancing && (
-                <span className="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
-              )}
+              <span>{rebalancing ? "Executing..." : isRebalanced ? "Aligned" : "Execute Rebalance"}</span>
+              {!isRebalanced && !rebalancing && <AppIcon name="arrow_forward" className="w-4 h-4" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Table Section */}
-      <div className="glass-card rounded-3xl p-6">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="font-headline-md text-lg font-bold text-on-surface">Top Performing Funds</h3>
-          <button onClick={() => setShowAllModal(true)} className="text-primary font-label-md text-xs hover:underline font-semibold">View All Holdings</button>
+      {/* Mutual Fund Holdings Table */}
+      <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-5">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-base font-semibold text-white">Active Mutual Fund &amp; SIP Holdings</h3>
+          <button onClick={() => setShowAllModal(true)} className="text-emerald-400 text-xs hover:underline font-medium">
+            View All ({activeMfAssets.length})
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="text-on-surface-variant border-b border-white/5 text-xs font-semibold">
+              <tr className="text-[#7f8c85] border-b border-white/[0.07] text-[11px] uppercase tracking-wider">
                 <th className="pb-3">Fund Name</th>
                 <th className="pb-3">Category</th>
-                <th className="pb-3">Invested Value</th>
-                <th className="pb-3">Current Value</th>
-                <th className="pb-3">Returns (1Y)</th>
-                <th className="pb-3 text-right">Trend</th>
+                <th className="pb-3 text-right">Invested</th>
+                <th className="pb-3 text-right">Current Value</th>
+                <th className="pb-3 text-right">Gain</th>
               </tr>
             </thead>
-            <tbody className="text-sm">
+            <tbody className="divide-y divide-white/[0.05] text-xs tabular-nums">
               {activeMfAssets.map((item) => {
                 const gainPercent = item.investedAmount > 0 ? ((item.currentValue - item.investedAmount) / item.investedAmount) * 100 : 0;
-                const initialLetter = item.name[0] ?? "M";
                 return (
-                  <tr key={item.id} className="group border-b border-white/5 last:border-0 hover:bg-white/2 transition-colors cursor-pointer">
-                    <td className="py-4">
+                  <tr key={item.id} className="hover:bg-white/[0.02]">
+                    <td className="py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center font-bold text-primary border border-white/5 text-xs">
-                          {initialLetter}
+                        <div className="w-8 h-8 rounded-lg bg-[#0b100e] flex items-center justify-center font-semibold text-emerald-400 border border-white/[0.07]">
+                          {item.name[0] ?? "M"}
                         </div>
                         <div>
-                          <p className="font-bold text-on-surface">{item.name}</p>
-                          <p className="text-[11px] text-on-surface-variant">{item.assetType} • Managed Asset</p>
+                          <p className="font-medium text-white">{item.name}</p>
+                          <p className="text-[11px] text-[#75827b]">Direct Plan · Growth</p>
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 text-on-surface-variant">{item.assetType}</td>
-                    <td className="py-4 text-on-surface">{currency(item.investedAmount)}</td>
-                    <td className="py-4 text-on-surface">{currency(item.currentValue)}</td>
-                    <td className="py-4 text-primary font-bold">+{gainPercent.toFixed(1)}%</td>
-                    <td className="py-4 text-right">
-                      <div className="inline-block w-24 h-6 opacity-60 group-hover:opacity-100 transition-opacity">
-                        <svg className="w-full h-full" viewBox="0 0 100 30" preserveAspectRatio="none">
-                          <path d="M0 25 Q 10 5, 20 20 T 40 10 T 60 25 T 80 5 T 100 15" fill="none" stroke="#00c896" strokeWidth="2.5"></path>
-                        </svg>
-                      </div>
+                    <td className="py-3.5 text-[#8a9790]">{item.assetType}</td>
+                    <td className="py-3.5 text-right text-[#cfd8d3]">{currency(item.investedAmount)}</td>
+                    <td className="py-3.5 text-right font-semibold text-white">{currency(item.currentValue)}</td>
+                    <td className={`py-3.5 text-right font-semibold ${gainPercent >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                      {gainPercent >= 0 ? "+" : ""}
+                      {gainPercent.toFixed(1)}%
                     </td>
                   </tr>
                 );
@@ -235,118 +239,81 @@ export default function MutualFundPortfolio({
       </div>
 
       {/* Discovery Cards */}
-      <div>
-        <div className="flex items-center gap-3 mb-6">
-          <h3 className="font-headline-md text-lg font-bold text-on-surface">Discover High-Yield Opportunities</h3>
-          <span className="px-2.5 py-0.5 bg-primary/10 text-primary font-label-sm text-[10px] rounded-full border border-primary/20 font-bold uppercase tracking-wider">AI Curated</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Fund Card 1 */}
-          <div className="glass-card p-6 rounded-3xl hover:-translate-y-1.5 transition-all flex flex-col justify-between h-full">
-            <div>
-              <div className="flex justify-between items-start mb-4">
-                <div className="p-3 bg-surface-container-high rounded-xl text-primary">
-                  <span className="material-symbols-outlined">eco</span>
+      <div className="space-y-4">
+        <h3 className="text-base font-semibold text-white">Direct Mutual Fund Screener</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            {
+              icon: "eco",
+              title: "UTI Nifty Next 50 Direct",
+              cagr: "17.2%",
+              risk: "High Risk · Large Cap",
+              desc: "Low-cost index exposure tracking companies ranked 51–100 on the National Stock Exchange.",
+            },
+            {
+              icon: "trending_up",
+              title: "Parag Parikh Flexi Cap",
+              cagr: "19.5%",
+              risk: "Moderate-High · Flexi Cap",
+              desc: "Value-oriented core equity allocation across Indian leaders and selective global technology equities.",
+            },
+            {
+              icon: "apartment",
+              title: "Short Duration Bond Direct",
+              cagr: "7.8%",
+              risk: "Low Risk · Debt",
+              desc: "AAA/sovereign fixed-income maturity bucket designed to stabilize equity volatility.",
+            },
+          ].map((fund) => (
+            <div key={fund.title} className="bg-[#101613] border border-white/[0.07] hover:border-white/[0.14] p-5 rounded-xl flex flex-col justify-between transition-colors">
+              <div>
+                <div className="flex justify-between items-start mb-3">
+                  <div className="p-2.5 bg-[#0b100e] border border-white/[0.07] rounded-lg text-emerald-400">
+                    <AppIcon name={fund.icon} className="w-4 h-4" />
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] text-[#75827b] block">3Y CAGR</span>
+                    <span className="text-base font-semibold text-emerald-400 tabular-nums">{fund.cagr}</span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <div className="font-label-sm text-on-surface-variant text-[10px] uppercase font-bold tracking-wider">Potential YTM</div>
-                  <div className="font-headline-md text-xl font-bold text-primary mt-0.5">18.4%</div>
-                </div>
+                <h4 className="text-sm font-semibold text-white mb-1">{fund.title}</h4>
+                <p className="text-xs text-[#8a9790] leading-relaxed">{fund.desc}</p>
               </div>
-              <h4 className="font-headline-md text-base font-bold text-on-surface mb-2">Green Energy Index</h4>
-              <p className="font-body-md text-xs text-on-surface-variant leading-relaxed">
-                A thematic fund focused on hydrogen fuel cells and battery storage leaders in EMEA markets.
-              </p>
-            </div>
-            <div className="mt-6">
-              <div className="flex gap-2 mb-4">
-                <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">High Risk</span>
-                <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Thematic</span>
+              <div className="mt-5 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                <span className="text-[11px] text-[#75827b]">{fund.risk}</span>
+                <button
+                  onClick={() => setSelectedFundDetail(fund)}
+                  className="px-3.5 py-1.5 bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] rounded-lg font-medium text-white text-xs transition-colors"
+                >
+                  Inspect
+                </button>
               </div>
-              <button onClick={() => setSelectedFundDetail({ title: "Green Energy Index", ytm: "18.4%", risk: "High Risk • Thematic", desc: "High-conviction focus on clean hydrogen production, offshore wind farms, and lithium recycling. Recommended SIP holding period: 3+ years." })} className="w-full py-2.5 bg-white/5 hover:bg-primary hover:text-on-primary border border-white/10 hover:border-primary rounded-xl font-bold transition-all text-xs">
-                Learn More
-              </button>
             </div>
-          </div>
-
-          {/* Fund Card 2 */}
-          <div className="glass-card p-6 rounded-3xl hover:-translate-y-1.5 transition-all flex flex-col justify-between h-full border border-primary/10 shadow-lg shadow-primary/5">
-            <div>
-              <div className="flex justify-between items-start mb-4">
-                <div className="p-3 bg-surface-container-high rounded-xl text-primary">
-                  <span className="material-symbols-outlined">memory</span>
-                </div>
-                <div className="text-right">
-                  <div className="font-label-sm text-on-surface-variant text-[10px] uppercase font-bold tracking-wider">Potential YTM</div>
-                  <div className="font-headline-md text-xl font-bold text-primary mt-0.5">22.1%</div>
-                </div>
-              </div>
-              <h4 className="font-headline-md text-base font-bold text-on-surface mb-2">NextGen AI Tech</h4>
-              <p className="font-body-md text-xs text-on-surface-variant leading-relaxed">
-                Exposure to early-stage generative AI infrastructure and semiconductor supply chains.
-              </p>
-            </div>
-            <div className="mt-6">
-              <div className="flex gap-2 mb-4">
-                <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Aggressive</span>
-                <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Tech</span>
-              </div>
-              <button onClick={() => setSelectedFundDetail({ title: "NextGen AI Tech", ytm: "22.1%", risk: "Aggressive • Tech", desc: "Concentrated positions in ASML, Nvidia, TSMC, and emerging LLM infrastructure startups. Expected volatility: High." })} className="w-full py-2.5 bg-primary text-on-primary hover:brightness-110 rounded-xl font-bold transition-all text-xs shadow-md shadow-primary/20">
-                Learn More
-              </button>
-            </div>
-          </div>
-
-          {/* Fund Card 3 */}
-          <div className="glass-card p-6 rounded-3xl hover:-translate-y-1.5 transition-all flex flex-col justify-between h-full">
-            <div>
-              <div className="flex justify-between items-start mb-4">
-                <div className="p-3 bg-surface-container-high rounded-xl text-primary">
-                  <span className="material-symbols-outlined">apartment</span>
-                </div>
-                <div className="text-right">
-                  <div className="font-label-sm text-on-surface-variant text-[10px] uppercase font-bold tracking-wider">Potential YTM</div>
-                  <div className="font-headline-md text-xl font-bold text-primary mt-0.5">12.5%</div>
-                </div>
-              </div>
-              <h4 className="font-headline-md text-base font-bold text-on-surface mb-2">Urban REIT Advantage</h4>
-              <p className="font-body-md text-xs text-on-surface-variant leading-relaxed">
-                Stable monthly dividends from premium commercial real estate in high-growth tier-1 cities.
-              </p>
-            </div>
-            <div className="mt-6">
-              <div className="flex gap-2 mb-4">
-                <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Low Risk</span>
-                <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Income</span>
-              </div>
-              <button onClick={() => setSelectedFundDetail({ title: "Urban REIT Advantage", ytm: "12.5%", risk: "Low Risk • Income", desc: "Core real estate trust owning premium Class-A commercial towers. Strong hedge against inflation with recurring monthly rental yields." })} className="w-full py-2.5 bg-white/5 hover:bg-primary hover:text-on-primary border border-white/10 hover:border-primary rounded-xl font-bold transition-all text-xs">
-                Learn More
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 
       {selectedFundDetail && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div onClick={() => setSelectedFundDetail(null)} className="fixed inset-0 bg-background/80 backdrop-blur-sm" />
-          <div className="glass-card w-full max-w-md p-6 rounded-3xl z-10 relative space-y-4 border border-white/10">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[#101613] border border-white/[0.1] w-full max-w-md p-6 rounded-xl relative space-y-4">
             <div className="flex justify-between items-start">
               <div>
-                <span className="text-[10px] font-bold uppercase text-primary">{selectedFundDetail.risk}</span>
-                <h4 className="text-lg font-bold text-white mt-1">{selectedFundDetail.title}</h4>
+                <span className="text-[11px] text-emerald-400 font-medium">{selectedFundDetail.risk}</span>
+                <h4 className="text-base font-semibold text-white mt-0.5">{selectedFundDetail.title}</h4>
               </div>
-              <button onClick={() => setSelectedFundDetail(null)} className="text-on-surface-variant hover:text-white">
-                <span className="material-symbols-outlined">close</span>
+              <button onClick={() => setSelectedFundDetail(null)} className="text-[#7f8c85] hover:text-white">
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-on-surface-variant leading-relaxed">{selectedFundDetail.desc}</p>
-            <div className="p-3 rounded-xl bg-white/5 flex justify-between items-center text-xs">
-              <span className="text-on-surface-variant">Projected YTM</span>
-              <span className="text-primary font-bold text-base">{selectedFundDetail.ytm}</span>
+            <p className="text-xs text-[#94a19a] leading-relaxed">{selectedFundDetail.desc}</p>
+            <div className="p-3 rounded-lg bg-[#0b100e] border border-white/[0.06] flex justify-between items-center text-xs">
+              <span className="text-[#8a9790]">3-Year Annualized Return</span>
+              <span className="text-emerald-400 font-semibold text-sm tabular-nums">{selectedFundDetail.cagr}</span>
             </div>
             <div className="flex gap-3">
-              <button onClick={() => setSelectedFundDetail(null)} className="flex-1 py-2.5 bg-white/5 rounded-xl text-xs font-semibold text-white">Close</button>
+              <button onClick={() => setSelectedFundDetail(null)} className="flex-1 py-2 bg-white/[0.05] rounded-lg text-xs font-medium text-white">
+                Close
+              </button>
               {onBuyHolding && (
                 <button
                   onClick={async () => {
@@ -354,7 +321,7 @@ export default function MutualFundPortfolio({
                     setSelectedFundDetail(null);
                     await onBuyHolding(title, "Mutual Fund", 10000);
                   }}
-                  className="flex-1 py-2.5 btn-emerald-gradient rounded-xl text-xs font-bold text-background"
+                  className="flex-1 py-2 bg-emerald-500 hover:bg-emerald-400 rounded-lg text-xs font-semibold text-[#052e1e]"
                 >
                   Invest ₹10,000
                 </button>
@@ -365,30 +332,29 @@ export default function MutualFundPortfolio({
       )}
 
       {showAllModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div onClick={() => setShowAllModal(false)} className="fixed inset-0 bg-background/80 backdrop-blur-sm" />
-          <div className="glass-card w-full max-w-lg p-6 rounded-3xl z-10 relative space-y-4 border border-white/10">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[#101613] border border-white/[0.1] w-full max-w-lg p-6 rounded-xl relative space-y-4">
             <div className="flex justify-between items-center">
-              <h4 className="text-lg font-bold text-white">All Mutual Fund Holdings</h4>
-              <button onClick={() => setShowAllModal(false)} className="text-on-surface-variant hover:text-white">
-                <span className="material-symbols-outlined">close</span>
+              <h4 className="text-base font-semibold text-white">All Mutual Fund Positions</h4>
+              <button onClick={() => setShowAllModal(false)} className="text-[#7f8c85] hover:text-white">
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
             </div>
-            <div className="space-y-2 max-h-72 overflow-y-auto custom-scrollbar">
+            <div className="space-y-2 max-h-72 overflow-y-auto">
               {activeMfAssets.map((item) => (
-                <div key={item.id} className="p-3 rounded-xl bg-white/5 flex justify-between items-center text-xs">
+                <div key={item.id} className="p-3 rounded-lg bg-[#0b100e] border border-white/[0.06] flex justify-between items-center text-xs tabular-nums">
                   <div>
-                    <p className="font-bold text-white">{item.name}</p>
-                    <p className="text-[10px] text-on-surface-variant">{item.assetType}</p>
+                    <p className="font-medium text-white">{item.name}</p>
+                    <p className="text-[11px] text-[#75827b]">{item.assetType}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-primary">{currency(item.currentValue)}</p>
-                    <p className="text-[10px] text-on-surface-variant">Invested {currency(item.investedAmount)}</p>
+                    <p className="font-semibold text-emerald-400">{currency(item.currentValue)}</p>
+                    <p className="text-[11px] text-[#75827b]">Cost {currency(item.investedAmount)}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <button onClick={() => setShowAllModal(false)} className="w-full py-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold text-white">
+            <button onClick={() => setShowAllModal(false)} className="w-full py-2 bg-white/[0.06] rounded-lg text-xs font-medium text-white">
               Close
             </button>
           </div>

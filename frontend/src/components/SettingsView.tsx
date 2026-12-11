@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { AppIcon } from "./AppIcon";
 
 interface Institution {
   id: string;
@@ -190,7 +191,7 @@ export default function SettingsView({
             exit={{ opacity: 0, y: -20 }}
             className="fixed top-20 right-6 z-[100] glass-card border border-primary/30 p-4 rounded-2xl flex items-center gap-3 text-primary text-sm font-bold shadow-lg shadow-primary/10"
           >
-            <span className="material-symbols-outlined">info</span>
+            <AppIcon name="info" className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{toastMsg}</span>
           </motion.div>
         )}
@@ -198,9 +199,9 @@ export default function SettingsView({
 
       {/* Profile Section */}
       <section className="space-y-4">
-        <div className="flex items-center gap-2 text-primary">
-          <span className="material-symbols-outlined text-xl">account_circle</span>
-          <h3 className="font-headline-md text-base font-bold text-white uppercase tracking-wider">Profile &amp; Account</h3>
+        <div className="flex items-center gap-2 text-emerald-400">
+          <AppIcon name="account_circle" className="w-5 h-5" />
+          <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Profile &amp; Account</h3>
         </div>
 
         <div className="glass-card rounded-3xl p-6 border border-white/5 relative overflow-hidden group">
@@ -220,28 +221,28 @@ export default function SettingsView({
                   onClick={() => setIsEditingDetails(true)}
                   className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-background border-4 border-[#070b09] flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-md"
                 >
-                  <span className="material-symbols-outlined text-base">edit</span>
+                  <AppIcon name="edit" className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               <div>
                 <div className="flex items-center gap-2 justify-center md:justify-start">
-                  <h4 className="text-xl font-extrabold text-white">{name}</h4>
-                  <span className="text-[10px] bg-primary/10 border border-primary/20 text-primary px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                    Platinum Elite
+                  <h4 className="text-xl font-bold text-white">{name}</h4>
+                  <span className="text-[10px] bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-2.5 py-0.5 rounded-full font-medium">
+                    Verified Member
                   </span>
                 </div>
-                <p className="text-on-surface-variant text-xs mt-1 font-medium flex items-center justify-center md:justify-start gap-1.5">
-                  <span className="material-symbols-outlined text-sm">mail</span>
+                <p className="text-[#8a9790] text-xs mt-1 flex items-center justify-center md:justify-start gap-1.5">
+                  <AppIcon name="mail" className="w-3.5 h-3.5" />
                   {email}
                 </p>
-                <p className="text-on-surface-variant text-xs mt-0.5 font-medium flex items-center justify-center md:justify-start gap-1.5 font-mono">
-                  <span className="material-symbols-outlined text-sm">phone</span>
+                <p className="text-[#8a9790] text-xs mt-0.5 flex items-center justify-center md:justify-start gap-1.5 font-mono">
+                  <AppIcon name="phone" className="w-3.5 h-3.5" />
                   {phone}
                 </p>
-                <p className="text-on-surface-variant text-xs mt-0.5 font-medium flex items-center justify-center md:justify-start gap-1.5 font-mono">
-                  <span className="material-symbols-outlined text-sm">payments</span>
-                  Monthly Salary: ₹{Number(monthlyIncome).toLocaleString()}
+                <p className="text-[#8a9790] text-xs mt-0.5 flex items-center justify-center md:justify-start gap-1.5 font-mono tabular-nums">
+                  <AppIcon name="payments" className="w-3.5 h-3.5" />
+                  Monthly Salary: ₹{Number(monthlyIncome).toLocaleString("en-IN")}
                 </p>
               </div>
             </div>
@@ -259,17 +260,17 @@ export default function SettingsView({
 
       {/* Security & Privacy */}
       <section className="space-y-4">
-        <div className="flex items-center gap-2 text-primary">
-          <span className="material-symbols-outlined text-xl">verified_user</span>
-          <h3 className="font-headline-md text-base font-bold text-white uppercase tracking-wider">Security &amp; Privacy</h3>
+        <div className="flex items-center gap-2 text-emerald-400">
+          <AppIcon name="verified_user" className="w-5 h-5" />
+          <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Security &amp; Privacy</h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {/* Two Factor */}
-          <div className="glass-card rounded-3xl p-5 border border-white/5 flex flex-col justify-between h-full hover:border-primary/20 transition-all duration-300">
-            <div className="space-y-2 mb-6">
-              <span className="material-symbols-outlined text-primary text-2xl">lock</span>
-              <h4 className="font-bold text-sm text-white">Two-Factor Auth</h4>
+          <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-5 flex flex-col justify-between h-full">
+            <div className="space-y-2 mb-5">
+              <AppIcon name="lock" className="w-5 h-5 text-emerald-400" />
+              <h4 className="font-semibold text-sm text-white">Two-Factor Auth</h4>
               <p className="text-[11px] text-on-surface-variant leading-relaxed">
                 Secure your account with multi-layer verification codes.
               </p>
@@ -300,10 +301,10 @@ export default function SettingsView({
           </div>
 
           {/* Biometrics */}
-          <div className="glass-card rounded-3xl p-5 border border-white/5 flex flex-col justify-between h-full hover:border-primary/20 transition-all duration-300">
-            <div className="space-y-2 mb-6">
-              <span className="material-symbols-outlined text-primary text-2xl">fingerprint</span>
-              <h4 className="font-bold text-sm text-white">Biometric Login</h4>
+          <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-5 flex flex-col justify-between h-full">
+            <div className="space-y-2 mb-5">
+              <AppIcon name="fingerprint" className="w-5 h-5 text-emerald-400" />
+              <h4 className="font-semibold text-sm text-white">Biometric Login</h4>
               <p className="text-[11px] text-on-surface-variant leading-relaxed">
                 Use FaceID or TouchID for instant, secure access.
               </p>
@@ -332,10 +333,10 @@ export default function SettingsView({
           </div>
 
           {/* AI Privacy Mode */}
-          <div className="glass-card rounded-3xl p-5 border border-white/5 flex flex-col justify-between h-full hover:border-primary/20 transition-all duration-300">
-            <div className="space-y-2 mb-6">
-              <span className="material-symbols-outlined text-primary text-2xl">psychology</span>
-              <h4 className="font-bold text-sm text-white">AI Privacy Mode</h4>
+          <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-5 flex flex-col justify-between h-full">
+            <div className="space-y-2 mb-5">
+              <AppIcon name="psychology" className="w-5 h-5 text-emerald-400" />
+              <h4 className="font-semibold text-sm text-white">Data Privacy Mode</h4>
               <p className="text-[11px] text-on-surface-variant leading-relaxed">
                 End-to-end encryption for all AI-driven insights.
               </p>
@@ -362,16 +363,16 @@ export default function SettingsView({
       {/* Connected Institutions */}
       <section className="space-y-4">
         <div className="flex justify-between items-center">
-          <div className="flex items-center gap-2 text-primary">
-            <span className="material-symbols-outlined text-xl">account_balance</span>
-            <h3 className="font-headline-md text-base font-bold text-white uppercase tracking-wider">Connected Institutions</h3>
+          <div className="flex items-center gap-2 text-emerald-400">
+            <AppIcon name="account_balance" className="w-5 h-5" />
+            <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Connected Institutions</h3>
           </div>
           <button
             type="button"
             onClick={() => setShowAddInstModal(true)}
-            className="text-primary font-bold text-xs hover:underline flex items-center gap-1"
+            className="text-emerald-400 font-medium text-xs hover:underline flex items-center gap-1"
           >
-            <span className="material-symbols-outlined text-sm font-bold">add</span>
+            <AppIcon name="add" className="w-4 h-4" />
             Add New
           </button>
         </div>
@@ -390,34 +391,34 @@ export default function SettingsView({
               <tbody className="divide-y divide-white/5">
                 {institutions.map((item) => (
                   <tr key={item.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-white flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-on-surface-variant/70 text-lg">{item.icon}</span>
+                    <td className="py-3.5 px-4 font-semibold text-white flex items-center gap-2.5">
+                      <AppIcon name={item.icon} className="w-4 h-4 text-[#8a9790]" />
                       {item.name}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="flex items-center gap-1.5 text-primary font-semibold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+                      <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                         {item.status}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-on-surface-variant font-medium">{item.lastUpdate}</td>
+                    <td className="py-3.5 px-4 text-[#8a9790]">{item.lastUpdate}</td>
                     <td className="py-3.5 px-4 text-right">
-                      <div className="flex justify-end gap-3 text-on-surface-variant">
+                      <div className="flex justify-end gap-2.5 text-[#8a9790]">
                         <button
                           type="button"
                           onClick={() => handleRefreshInst(item.id, item.name)}
-                          className="hover:text-primary transition-colors flex items-center"
+                          className="hover:text-white transition-colors flex items-center"
                           title="Sync Connection"
                         >
-                          <span className="material-symbols-outlined text-base">sync</span>
+                          <AppIcon name="sync" className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteInst(item.id, item.name)}
-                          className="hover:text-error transition-colors flex items-center"
+                          className="hover:text-red-400 transition-colors flex items-center"
                           title="Disconnect"
                         >
-                          <span className="material-symbols-outlined text-base">delete</span>
+                          <AppIcon name="delete" className="w-4 h-4" />
                         </button>
                       </div>
                     </td>
@@ -431,9 +432,9 @@ export default function SettingsView({
 
       {/* Subscription Management */}
       <section className="space-y-4">
-        <div className="flex items-center gap-2 text-primary">
-          <span className="material-symbols-outlined text-xl">loyalty</span>
-          <h3 className="font-headline-md text-base font-bold text-white uppercase tracking-wider">Subscription Management</h3>
+        <div className="flex items-center gap-2 text-emerald-400">
+          <AppIcon name="loyalty" className="w-5 h-5" />
+          <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Subscription Management</h3>
         </div>
 
         <div className="glass-card rounded-3xl p-6 border border-primary/45 relative shadow-xl shadow-primary/5 bg-[#0b120f] overflow-hidden">
@@ -453,20 +454,20 @@ export default function SettingsView({
               </div>
               <div className="flex items-center gap-4 flex-wrap">
                 <div className="flex gap-2">
-                  <span className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary"><span className="material-symbols-outlined text-sm">bolt</span></span>
-                  <span className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary"><span className="material-symbols-outlined text-sm">deployed_code</span></span>
-                  <span className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary"><span className="material-symbols-outlined text-sm">shield</span></span>
+                  <span className="w-7 h-7 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400"><AppIcon name="bolt" className="w-3.5 h-3.5" /></span>
+                  <span className="w-7 h-7 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400"><AppIcon name="deployed_code" className="w-3.5 h-3.5" /></span>
+                  <span className="w-7 h-7 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400"><AppIcon name="shield" className="w-3.5 h-3.5" /></span>
                 </div>
-                <span className="text-[11px] text-on-surface-variant font-semibold">
+                <span className="text-[11px] text-[#8a9790] font-medium">
                   {session?.user?.tier === "free"
                     ? "No next billing date (Free Plan)"
-                    : `Next billing date: Oct 12, 2024 (${session?.user?.tier === "pro" ? "₹499.00" : "₹1,499.00"}/mo)`}
+                    : `Next billing cycle: Jan 12, 2027 (${session?.user?.tier === "pro" ? "₹499.00" : "₹1,499.00"}/mo)`}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-8 shrink-0 w-full lg:w-auto justify-between lg:justify-end">
-              <span className="material-symbols-outlined text-primary/35 text-[96px] hidden md:block">workspace_premium</span>
+            <div className="flex items-center gap-6 shrink-0 w-full lg:w-auto justify-between lg:justify-end">
+              <AppIcon name="workspace_premium" className="w-16 h-16 text-emerald-400/30 hidden md:block" />
               <div className="flex gap-3">
                 <button
                   type="button"
@@ -496,9 +497,9 @@ export default function SettingsView({
 
       {/* Notification Preferences */}
       <section className="space-y-4">
-        <div className="flex items-center gap-2 text-primary">
-          <span className="material-symbols-outlined text-xl">notifications</span>
-          <h3 className="font-headline-md text-base font-bold text-white uppercase tracking-wider">Notification Preferences</h3>
+        <div className="flex items-center gap-2 text-emerald-400">
+          <AppIcon name="notifications" className="w-5 h-5" />
+          <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Notification Preferences</h3>
         </div>
 
         <div className="glass-card rounded-3xl p-6 space-y-5 border border-white/5">
@@ -565,7 +566,7 @@ export default function SettingsView({
           onClick={handleLogoutAll}
           className="text-error hover:underline flex items-center gap-1.5 font-semibold group"
         >
-          <span className="material-symbols-outlined text-sm group-hover:-translate-x-0.5 transition-transform">logout</span>
+          <AppIcon name="logout" className="w-4 h-4" />
           Log out from all sessions
         </button>
 
@@ -573,9 +574,9 @@ export default function SettingsView({
           <button
             type="button"
             onClick={() => {
-              setName(session?.user?.name || "Alex Sterling");
-              setEmail(session?.user?.email || "alex.sterling@sphere.ai");
-              setPhone("+1 (555) 012-3456");
+              setName(session?.user?.name || "Demo User");
+              setEmail(session?.user?.email || "demo@finsphere.ai");
+              setPhone("+91 98765 43210");
               triggerToast("Changes discarded.");
             }}
             className="text-on-surface-variant hover:text-white font-semibold transition-colors py-2 px-4"
@@ -606,8 +607,8 @@ export default function SettingsView({
           >
             <div className="flex justify-between items-center mb-2">
               <h3 className="font-bold text-white text-base">Edit Profile Details</h3>
-              <button onClick={() => setIsEditingDetails(false)} className="text-on-surface-variant hover:text-white transition-colors">
-                <span className="material-symbols-outlined">close</span>
+              <button onClick={() => setIsEditingDetails(false)} className="text-[#7f8c85] hover:text-white transition-colors">
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
@@ -674,8 +675,8 @@ export default function SettingsView({
           >
             <div className="flex justify-between items-center mb-2">
               <h3 className="font-bold text-white text-base">Connect New Institution</h3>
-              <button onClick={() => setShowAddInstModal(false)} className="text-on-surface-variant hover:text-white transition-colors">
-                <span className="material-symbols-outlined">close</span>
+              <button onClick={() => setShowAddInstModal(false)} className="text-[#7f8c85] hover:text-white transition-colors">
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleAddInstitution} className="space-y-4 text-xs">
@@ -712,8 +713,8 @@ export default function SettingsView({
           >
             <div className="flex justify-between items-center mb-2">
               <h3 className="font-bold text-white text-base">Two-Factor Authentication (2FA)</h3>
-              <button onClick={() => setShow2FAModal(false)} className="text-on-surface-variant hover:text-white transition-colors">
-                <span className="material-symbols-outlined">close</span>
+              <button onClick={() => setShow2FAModal(false)} className="text-[#7f8c85] hover:text-white transition-colors">
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
             </div>
 
@@ -859,22 +860,20 @@ export default function SettingsView({
           >
             <div className="flex justify-between items-center mb-1">
               <h3 className="font-bold text-white text-base text-left">Biometric Sync</h3>
-              <button onClick={() => setShowBioModal(false)} className="text-on-surface-variant hover:text-white transition-colors">
-                <span className="material-symbols-outlined">close</span>
+              <button onClick={() => setShowBioModal(false)} className="text-[#7f8c85] hover:text-white transition-colors">
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
             </div>
 
             {bioScanStep === "ready" && (
               <div className="space-y-6">
-                <div className="mx-auto w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary animate-pulse">
-                  <span className="material-symbols-outlined text-5xl" style={{ fontVariationSettings: "'FILL' 0" }}>
-                    fingerprint
-                  </span>
+                <div className="mx-auto w-20 h-20 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                  <AppIcon name="fingerprint" className="w-10 h-10" />
                 </div>
                 <div className="space-y-2">
-                  <h4 className="text-white font-bold text-sm">Register FaceID or TouchID</h4>
-                  <p className="text-[11px] text-on-surface-variant leading-relaxed max-w-xs mx-auto">
-                    FinSphere uses WebAuthn system protocols to verify biological keychains locally. No biometric data is ever sent to our servers.
+                  <h4 className="text-white font-semibold text-sm">Register FaceID or TouchID</h4>
+                  <p className="text-[11px] text-[#8a9790] leading-relaxed max-w-xs mx-auto">
+                    FinSphere uses WebAuthn system protocols to verify device keychains locally.
                   </p>
                 </div>
                 <button
@@ -895,9 +894,9 @@ export default function SettingsView({
                       });
                     }, 150);
                   }}
-                  className="w-full py-2.5 bg-primary text-background font-bold rounded-xl hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 bg-emerald-500 text-[#052e1e] font-semibold rounded-lg flex items-center justify-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-base">sensors</span>
+                  <AppIcon name="sensors" className="w-4 h-4" />
                   Start Setup Scan
                 </button>
               </div>
@@ -905,34 +904,26 @@ export default function SettingsView({
 
             {bioScanStep === "scanning" && (
               <div className="space-y-6">
-                <div className="relative mx-auto w-28 h-28 rounded-full border-2 border-dashed border-primary/40 flex items-center justify-center overflow-hidden">
-                  <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-transparent via-primary to-transparent animate-bounce shadow-[0_0_10px_#12b5cb]" style={{ animationDuration: "1.5s" }} />
-                  <span className="material-symbols-outlined text-primary text-5xl animate-pulse">
-                    face
-                  </span>
+                <div className="relative mx-auto w-24 h-24 rounded-full border-2 border-dashed border-emerald-500/40 flex items-center justify-center overflow-hidden">
+                  <AppIcon name="face" className="w-10 h-10 text-emerald-400" />
                 </div>
 
                 <div className="space-y-2.5">
-                  <div className="flex justify-between items-center text-[10px] text-on-surface-variant font-bold uppercase tracking-wider px-4">
-                    <span>System Scanning</span>
+                  <div className="flex justify-between items-center text-[11px] text-[#8a9790] font-medium px-4 tabular-nums">
+                    <span>Verifying passkey</span>
                     <span>{bioScanProgress}%</span>
                   </div>
-                  <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden border border-white/5">
-                    <div className="h-full bg-primary transition-all duration-150" style={{ width: `${bioScanProgress}%` }} />
+                  <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
+                    <div className="h-full bg-emerald-500 transition-all duration-150" style={{ width: `${bioScanProgress}%` }} />
                   </div>
-                  <p className="text-[10px] text-primary uppercase font-bold tracking-wider animate-pulse">
-                    Mapping biometric vector fields...
-                  </p>
                 </div>
               </div>
             )}
 
             {bioScanStep === "success" && (
               <div className="space-y-6">
-                <div className="mx-auto w-24 h-24 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                  <span className="material-symbols-outlined text-5xl">
-                    check_circle
-                  </span>
+                <div className="mx-auto w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                  <AppIcon name="check_circle" className="w-10 h-10" />
                 </div>
                 <div className="space-y-2">
                   <h4 className="text-white font-bold text-sm">Biometrics Synced!</h4>

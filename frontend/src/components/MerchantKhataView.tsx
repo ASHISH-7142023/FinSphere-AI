@@ -1,9 +1,19 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { currency } from "@/lib/utils";
 import { apiRequest } from "@/lib/api";
+import { AppIcon } from "./AppIcon";
+
+interface Entry {
+  id: string;
+  contactId: string;
+  type: "get" | "give";
+  amount: number;
+  remarks: string;
+  date: string;
+}
 
 interface Contact {
   id: string;
@@ -16,60 +26,11 @@ interface Contact {
   entries?: Entry[];
 }
 
-interface Entry {
-  id: string;
-  contactId: string;
-  type: "get" | "give";
-  amount: number;
-  remarks: string;
-  date: string;
-}
-
 export default function MerchantKhataView({ token }: { token?: string }) {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [activeContactId, setActiveContactId] = useState<string>("");
   const [loading, setLoading] = useState(false);
-
-  const handleExportReport = () => {
-    if (contacts.length === 0) {
-      alert("No contact records available to export.");
-      return;
-    }
-
-    let reportText = "========================================\n";
-    reportText += "FINSPHERE AI - MERCHANT KHATA STATEMENT\n";
-    reportText += `Generated on: ${new Date().toLocaleString()}\n`;
-    reportText += "========================================\n\n";
-
-    contacts.forEach((contact) => {
-      const parsedLastActive = Date.parse(contact.lastActive);
-      const formattedLastActive = Number.isNaN(parsedLastActive) ? contact.lastActive : new Date(parsedLastActive).toLocaleDateString();
-      reportText += `Contact: ${contact.name}\n`;
-      reportText += `Current Balance: ${currency(contact.amount)} (${contact.type === "get" ? "You will Get" : "You will Give"})\n`;
-      reportText += `Last Activity: ${formattedLastActive}\n`;
-      reportText += "Entries:\n";
-      
-      const entries = contact.entries || [];
-      if (entries.length === 0) {
-        reportText += "  - No entries recorded\n";
-      } else {
-        entries.forEach((e) => {
-          const parsedDate = Date.parse(e.date);
-          const formattedDate = Number.isNaN(parsedDate) ? e.date : new Date(parsedDate).toLocaleDateString();
-          reportText += `  - [${formattedDate}] ${e.type === "get" ? "You'll Get" : "You'll Give"} ${currency(e.amount)} - ${e.remarks}\n`;
-        });
-      }
-      reportText += "----------------------------------------\n\n";
-    });
-
-    const blob = new Blob([reportText], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `finsphere_khata_statement_${new Date().toISOString().slice(0, 10)}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
+  const [toastMsg, setToastMsg] = useState("");
 
   const [formData, setFormData] = useState({
     amount: "",
@@ -81,90 +42,110 @@ export default function MerchantKhataView({ token }: { token?: string }) {
   const [newContactType, setNewContactType] = useState<"get" | "give">("get");
   const [showAddContactModal, setShowAddContactModal] = useState(false);
 
-  const refreshKhata = async () => {
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(""), 3500);
+  };
+
+  const refreshKhata = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     try {
       const res = await apiRequest<{ contacts: Contact[] }>("/khata/contacts", {}, token);
       setContacts(res.contacts);
       const first = res.contacts[0];
-      if (first && !activeContactId) {
-        setActiveContactId(first.id);
+      if (first) {
+        setActiveContactId((prev) => prev || first.id);
       }
     } catch (err) {
       console.error("Failed to load Khata:", err);
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    refreshKhata();
   }, [token]);
 
-  // Compute totals
+  useEffect(() => {
+    void refreshKhata();
+  }, [refreshKhata]);
+
   const totalGet = contacts.filter((c) => c.type === "get").reduce((acc, curr) => acc + curr.amount, 0);
   const totalGive = contacts.filter((c) => c.type === "give").reduce((acc, curr) => acc + curr.amount, 0);
   const netBalance = totalGet - totalGive;
 
-  const handleSelectContact = (id: string) => {
-    setActiveContactId(id);
+  const handleExportReport = () => {
+    if (contacts.length === 0) {
+      showToast("No contacts available to export yet.");
+      return;
+    }
+    const lines = [
+      "Contact,Direction,Net Balance,Last Active",
+      ...contacts.map((c) => `"${c.name}",${c.type === "get" ? "Receivable" : "Payable"},${c.amount},${c.lastActive}`),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `finsphere_khata_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast("Khata statement exported as CSV.");
   };
 
   const handleAddEntry = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.amount || isNaN(Number(formData.amount)) || !activeContactId) return;
-
     const amt = Number(formData.amount);
-    if (token) {
-      try {
-        await apiRequest(`/khata/contacts/${activeContactId}/entries`, {
+    if (!formData.amount || Number.isNaN(amt) || amt <= 0 || !activeContactId || !token) return;
+
+    try {
+      await apiRequest(
+        `/khata/contacts/${activeContactId}/entries`,
+        {
           method: "POST",
           body: JSON.stringify({
             type: formData.type,
             amount: amt,
-            remarks: formData.remarks || "No remarks",
+            remarks: formData.remarks || "Ledger entry",
           }),
-        }, token);
-        await refreshKhata();
-        setFormData({ amount: "", remarks: "", type: "get" });
-      } catch (err) {
-        alert(err instanceof Error ? err.message : "Failed to add entry");
-      }
+        },
+        token
+      );
+      await refreshKhata();
+      setFormData({ amount: "", remarks: "", type: "get" });
+      showToast("Ledger entry posted.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to record entry");
     }
   };
 
-  const handleAddContact = async () => {
-    if (!newContactName.trim()) return;
-    if (token) {
-      try {
-        const res = await apiRequest<{ contact: Contact }>("/khata/contacts", {
+  const handleAddContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newContactName.trim() || !token) return;
+    try {
+      const res = await apiRequest<{ contact: Contact }>(
+        "/khata/contacts",
+        {
           method: "POST",
-          body: JSON.stringify({
-            name: newContactName,
-            type: newContactType,
-          }),
-        }, token);
-        await refreshKhata();
-        setActiveContactId(res.contact.id);
-        setNewContactName("");
-        setShowAddContactModal(false);
-      } catch (err) {
-        alert(err instanceof Error ? err.message : "Failed to add contact");
-      }
+          body: JSON.stringify({ name: newContactName, type: newContactType }),
+        },
+        token
+      );
+      await refreshKhata();
+      setActiveContactId(res.contact.id);
+      setNewContactName("");
+      setShowAddContactModal(false);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to add contact");
     }
   };
 
   const handleSettleUp = async (contactId: string) => {
-    if (token) {
-      try {
-        await apiRequest(`/khata/contacts/${contactId}/settle`, {
-          method: "POST",
-        }, token);
-        await refreshKhata();
-      } catch (err) {
-        alert(err instanceof Error ? err.message : "Failed to settle connection");
-      }
+    if (!token) return;
+    try {
+      await apiRequest(`/khata/contacts/${contactId}/settle`, { method: "POST" }, token);
+      await refreshKhata();
+      showToast("Account settled to ₹0.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to settle balance");
     }
   };
 
@@ -173,152 +154,145 @@ export default function MerchantKhataView({ token }: { token?: string }) {
 
   return (
     <div className="space-y-6">
-      
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-2">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/[0.06] pb-5">
         <div>
-          <h2 className="font-display-lg text-4xl font-extrabold tracking-tight">Merchant Khata Ledger</h2>
-          <p className="text-on-surface-variant text-base">Manage credit relations with real-time balance reconciliation.</p>
+          <h2 className="font-heading text-2xl md:text-3xl font-semibold tracking-tight text-white">Merchant Khata Ledger</h2>
+          <p className="text-[#8a9790] text-sm mt-1">Double-entry counterparty receivables, payables, and settlement tracking.</p>
         </div>
-        <div className="flex gap-3">
-          <button onClick={handleExportReport} className="flex items-center gap-2 px-5 py-2.5 rounded-xl glass-card text-on-surface font-semibold text-xs hover:bg-surface-variant transition-all">
-            <span className="material-symbols-outlined text-[18px]">download</span> Export Report
+        <div className="flex gap-2.5">
+          <button
+            onClick={handleExportReport}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-white font-medium text-xs transition-colors"
+          >
+            <AppIcon name="download" className="w-4 h-4" />
+            Export CSV
           </button>
           <button
             onClick={() => setShowAddContactModal(true)}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-background font-bold text-xs hover:brightness-110 shadow-lg shadow-primary/20 transition-all"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold text-xs transition-colors"
           >
-            <span className="material-symbols-outlined text-[18px]">person_add</span> Add New Contact
+            <AppIcon name="person_add" className="w-4 h-4" />
+            Add New Contact
           </button>
         </div>
       </div>
 
-      {/* Ledger Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="glass-card p-6 rounded-2xl border-l-4 border-primary">
-          <p className="text-on-surface-variant text-xs font-semibold uppercase tracking-wider mb-1">Total Net Balance</p>
-          <div className="flex items-baseline gap-2">
-            <h3 className="font-display-lg text-2xl font-bold text-primary">{currency(netBalance)}</h3>
-            <span className="text-primary/60 font-semibold text-xs">{netBalance >= 0 ? "Receivable" : "Payable"}</span>
-          </div>
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 tabular-nums">
+        <div className="bg-[#101613] border border-white/[0.07] border-l-4 border-l-emerald-500 p-5 rounded-xl">
+          <p className="text-[#8a9790] text-xs mb-1">Net Counterparty Position</p>
+          <h3 className={`text-2xl font-semibold ${netBalance >= 0 ? "text-emerald-400" : "text-red-400"}`}>{currency(netBalance)}</h3>
+          <p className="text-[11px] text-[#75827b] mt-1">{netBalance >= 0 ? "Net Receivable" : "Net Payable"}</p>
         </div>
-        <div className="glass-card p-6 rounded-2xl border-l-4 border-primary-container">
-          <p className="text-on-surface-variant text-xs font-semibold uppercase tracking-wider mb-1">You'll Get</p>
-          <h3 className="font-display-lg text-2xl font-bold text-[#00c896]">{currency(totalGet)}</h3>
-          <p className="text-[10px] text-on-surface-variant/60 mt-1">Across {contacts.filter((c) => c.type === "get" && c.amount > 0).length} active accounts</p>
+        <div className="bg-[#101613] border border-white/[0.07] p-5 rounded-xl">
+          <p className="text-[#8a9790] text-xs mb-1">Total Receivable (You&apos;ll Get)</p>
+          <h3 className="text-2xl font-semibold text-emerald-400">{currency(totalGet)}</h3>
+          <p className="text-[11px] text-[#75827b] mt-1">
+            {contacts.filter((c) => c.type === "get" && c.amount > 0).length} active accounts
+          </p>
         </div>
-        <div className="glass-card p-6 rounded-2xl border-l-4 border-error">
-          <p className="text-on-surface-variant text-xs font-semibold uppercase tracking-wider mb-1">You'll Give</p>
-          <h3 className="font-display-lg text-2xl font-bold text-error">{currency(totalGive)}</h3>
-          <p className="text-[10px] text-on-surface-variant/60 mt-1">To {contacts.filter((c) => c.type === "give" && c.amount > 0).length} trusted merchants</p>
+        <div className="bg-[#101613] border border-white/[0.07] p-5 rounded-xl">
+          <p className="text-[#8a9790] text-xs mb-1">Total Payable (You&apos;ll Give)</p>
+          <h3 className="text-2xl font-semibold text-red-400">{currency(totalGive)}</h3>
+          <p className="text-[11px] text-[#75827b] mt-1">
+            {contacts.filter((c) => c.type === "give" && c.amount > 0).length} pending dues
+          </p>
         </div>
       </div>
 
-      {/* Columns: Ledger Lists & Transaction Forms */}
-      <div className="grid grid-cols-12 gap-6">
-        
-        {/* Left Side: Contact List */}
-        <div className="col-span-12 lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="font-bold text-sm text-white flex items-center gap-2">
-              Active Contacts
-              {loading && <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />}
-            </h4>
-            <span className="text-xs text-on-surface-variant">Click name to view history</span>
+      <div className="grid grid-cols-12 gap-5">
+        {/* Contacts List */}
+        <div className="col-span-12 lg:col-span-7 space-y-3">
+          <div className="flex items-center justify-between text-xs">
+            <h4 className="font-semibold text-white">Counterparties ({contacts.length})</h4>
+            <span className="text-[#75827b]">{loading ? "Syncing..." : "Select a contact to post entries"}</span>
           </div>
-          
-          <div className="space-y-3">
+
+          <div className="space-y-2.5">
             {contacts.map((contact) => {
               const isActive = contact.id === activeContactId;
               return (
                 <div
                   key={contact.id}
-                  onClick={() => handleSelectContact(contact.id)}
-                  className={`glass-card p-4 rounded-2xl flex items-center gap-4 cursor-pointer relative overflow-hidden group border transition-all ${
-                    isActive ? "border-primary/40 bg-primary/[0.02]" : "border-white/5 hover:border-primary/20"
+                  onClick={() => setActiveContactId(contact.id)}
+                  className={`bg-[#101613] p-4 rounded-xl flex items-start gap-3.5 cursor-pointer border transition-colors ${
+                    isActive ? "border-emerald-500/45" : "border-white/[0.07] hover:border-white/[0.15]"
                   }`}
                 >
-                  {contact.avatar ? (
-                    <img className="w-12 h-12 rounded-full object-cover border border-white/10" src={contact.avatar} alt={contact.name} />
-                  ) : (
-                    <div className="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center font-bold text-sm text-on-surface-variant">
-                      {contact.initials || contact.name.split(" ").map((x) => x[0]).join("").toUpperCase().substring(0, 2)}
-                    </div>
-                  )}
-                  
+                  <div className="w-10 h-10 rounded-full bg-[#0b100e] border border-white/[0.08] flex items-center justify-center font-semibold text-xs text-white shrink-0">
+                    {contact.initials || contact.name.split(" ").map((x) => x[0]).join("").toUpperCase().substring(0, 2)}
+                  </div>
+
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-start gap-2">
-                      <h5 className="font-bold text-sm text-white group-hover:text-primary transition-colors truncate">{contact.name}</h5>
-                      <div className="text-right">
-                        <p className={`text-[9px] uppercase font-bold tracking-wider ${contact.type === "get" ? "text-primary" : "text-error"}`}>
+                      <div>
+                        <h5 className="font-semibold text-sm text-white truncate">{contact.name}</h5>
+                        <p className="text-[11px] text-[#75827b]">Last activity: {contact.lastActive}</p>
+                      </div>
+                      <div className="text-right tabular-nums">
+                        <span className={`text-[10px] font-medium block ${contact.type === "get" ? "text-emerald-400" : "text-red-400"}`}>
                           {contact.type === "get" ? "You'll Get" : "You'll Give"}
-                        </p>
-                        <p className={`font-bold text-sm ${contact.type === "get" ? "text-primary" : "text-error"}`}>
+                        </span>
+                        <span className={`font-semibold text-sm ${contact.type === "get" ? "text-emerald-400" : "text-red-400"}`}>
                           {currency(contact.amount)}
-                        </p>
+                        </span>
                       </div>
                     </div>
-                    <p className="text-[10px] text-on-surface-variant mt-1">Last active: {contact.lastActive}</p>
-                    
+
                     {isActive && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        className="flex items-center gap-2 mt-4 pt-3 border-t border-white/5"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                      <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/[0.06]" onClick={(e) => e.stopPropagation()}>
                         <button
-                          onClick={() => handleSettleUp(contact.id)}
-                          className="flex-1 py-1.5 rounded-lg bg-white/5 text-xs text-white hover:bg-primary hover:text-background font-bold transition-all"
+                          onClick={() => void handleSettleUp(contact.id)}
+                          className="flex-1 py-1.5 rounded-lg bg-white/[0.06] text-xs text-white hover:bg-emerald-500 hover:text-[#052e1e] font-medium transition-colors"
                         >
-                          Settle Up Balance
+                          Settle Balance
                         </button>
                         <button
                           onClick={() => {
-                            const msg = `Hi ${contact.name}, FinSphere Khata Reminder: Current balance is ${currency(contact.amount)} (${contact.type === "get" ? "Receivable" : "Payable"}).`;
+                            const msg = `Hi ${contact.name}, Khata statement reminder: balance is ${currency(contact.amount)} (${contact.type === "get" ? "Receivable" : "Payable"}).`;
                             window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
                           }}
-                          className="px-4 py-1.5 rounded-lg border border-white/10 hover:border-primary/40 text-xs font-semibold flex items-center gap-1 transition-all"
+                          className="px-3.5 py-1.5 rounded-lg border border-white/[0.08] hover:border-white/[0.16] text-xs font-medium text-[#cfd8d3] flex items-center gap-1.5"
                         >
-                          <span className="material-symbols-outlined text-[14px]">chat</span> WhatsApp
+                          <AppIcon name="chat" className="w-3.5 h-3.5 text-emerald-400" />
+                          WhatsApp
                         </button>
-                      </motion.div>
+                      </div>
                     )}
                   </div>
                 </div>
               );
             })}
+
             {contacts.length === 0 && !loading && (
-              <div className="glass-card p-8 rounded-2xl text-center space-y-3 border border-white/5">
-                <span className="material-symbols-outlined text-3xl text-primary/60">receipt_long</span>
-                <p className="text-sm font-bold text-white">No Khata contacts yet</p>
-                <p className="text-xs text-on-surface-variant">Click &quot;Add New Contact&quot; to start tracking merchant receivables &amp; payables.</p>
+              <div className="bg-[#101613] p-8 rounded-xl text-center space-y-2.5 border border-white/[0.07]">
+                <AppIcon name="receipt_long" className="w-7 h-7 text-emerald-400 mx-auto" />
+                <p className="text-sm font-semibold text-white">No Khata contacts yet</p>
+                <p className="text-xs text-[#8a9790]">Add a vendor, customer, or shared balance contact to track settlements.</p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Right Side: Ledger Form and Entries history */}
-        <div className="col-span-12 lg:col-span-5 space-y-6">
-          
+        {/* Right Side: Post Entry + History */}
+        <div className="col-span-12 lg:col-span-5 space-y-5">
           {activeContact ? (
             <>
-              {/* Record Entry Form */}
-              <div className="glass-card p-6 rounded-2xl space-y-4 border border-white/10">
-                <h4 className="font-bold text-sm text-white flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary">edit_note</span>
-                  New Entry: {activeContact.name}
+              <div className="bg-[#101613] p-5 rounded-xl space-y-4 border border-white/[0.07]">
+                <h4 className="font-semibold text-sm text-white flex items-center gap-2">
+                  <AppIcon name="edit_note" className="w-4 h-4 text-emerald-400" />
+                  Post Entry · {activeContact.name}
                 </h4>
-                
-                <form onSubmit={handleAddEntry} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+
+                <form onSubmit={handleAddEntry} className="space-y-3.5 text-xs">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={() => setFormData((prev) => ({ ...prev, type: "get" }))}
-                      className={`py-2 rounded-xl text-xs font-bold transition-all border ${
+                      className={`py-2 rounded-lg font-medium border transition-colors ${
                         formData.type === "get"
-                          ? "bg-primary text-background border-primary"
-                          : "bg-white/5 text-on-surface-variant border-transparent"
+                          ? "bg-emerald-500 text-[#052e1e] border-emerald-500 font-semibold"
+                          : "bg-[#0b100e] text-[#8a9790] border-white/[0.07]"
                       }`}
                     >
                       Credit (You Gave)
@@ -326,137 +300,139 @@ export default function MerchantKhataView({ token }: { token?: string }) {
                     <button
                       type="button"
                       onClick={() => setFormData((prev) => ({ ...prev, type: "give" }))}
-                      className={`py-2 rounded-xl text-xs font-bold transition-all border ${
+                      className={`py-2 rounded-lg font-medium border transition-colors ${
                         formData.type === "give"
-                          ? "bg-error text-on-error border-error"
-                          : "bg-white/5 text-on-surface-variant border-transparent"
+                          ? "bg-red-500/20 text-red-400 border-red-500/40 font-semibold"
+                          : "bg-[#0b100e] text-[#8a9790] border-white/[0.07]"
                       }`}
                     >
                       Debit (You Got)
                     </button>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs text-on-surface-variant font-semibold">Amount (₹)</label>
+                  <div>
+                    <label className="text-[#aeb9b3] font-medium block mb-1">Amount (₹)</label>
                     <input
                       type="number"
+                      min="1"
                       required
                       value={formData.amount}
                       onChange={(e) => setFormData((prev) => ({ ...prev, amount: e.target.value }))}
-                      placeholder="₹5,000"
-                      className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-3 text-sm text-on-surface focus:ring-1 focus:ring-primary"
+                      placeholder="5000"
+                      className="w-full input-glass rounded-lg px-3.5 py-2 text-white outline-none"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs text-on-surface-variant font-semibold">Remarks / Bill Info</label>
+                  <div>
+                    <label className="text-[#aeb9b3] font-medium block mb-1">Invoice / Remarks</label>
                     <input
                       value={formData.remarks}
                       onChange={(e) => setFormData((prev) => ({ ...prev, remarks: e.target.value }))}
-                      placeholder="e.g. Yarn delivery packet 5"
-                      className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-3 text-sm text-on-surface focus:ring-1 focus:ring-primary"
+                      placeholder="e.g. Invoice #204 settlement"
+                      className="w-full input-glass rounded-lg px-3.5 py-2 text-white outline-none"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full py-3 bg-primary text-background font-bold text-xs rounded-xl hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-1"
+                    className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold rounded-lg flex items-center justify-center gap-1.5"
                   >
-                    Record Entry <span className="material-symbols-outlined text-[16px]">check</span>
+                    Record Entry <AppIcon name="check" className="w-4 h-4" />
                   </button>
                 </form>
               </div>
 
-              {/* Transactions log entries list */}
-              <div className="glass-card p-6 rounded-2xl space-y-4">
-                <h4 className="font-bold text-sm text-white">Transaction Logs</h4>
-                <div className="max-h-60 overflow-y-auto space-y-2 custom-scrollbar pr-1">
+              <div className="bg-[#101613] p-5 rounded-xl space-y-3 border border-white/[0.07]">
+                <h4 className="font-semibold text-sm text-white">Entry History</h4>
+                <div className="max-h-56 overflow-y-auto space-y-2 text-xs">
                   {activeEntries.map((e) => (
-                    <div key={e.id} className="p-3 bg-white/5 rounded-xl border border-white/5 flex justify-between items-center text-xs">
+                    <div key={e.id} className="p-3 bg-[#0b100e] rounded-lg border border-white/[0.06] flex justify-between items-center tabular-nums">
                       <div>
-                        <p className="font-bold text-white">{e.remarks}</p>
-                        <p className="text-[10px] text-on-surface-variant mt-0.5">{e.date}</p>
+                        <p className="font-medium text-white">{e.remarks}</p>
+                        <p className="text-[11px] text-[#75827b]">{e.date}</p>
                       </div>
-                      <div className="text-right">
-                        <span className={`font-bold ${e.type === "get" ? "text-primary" : "text-error"}`}>
-                          {e.type === "get" ? "+" : "-"}{currency(e.amount)}
-                        </span>
-                      </div>
+                      <span className={`font-semibold ${e.type === "get" ? "text-emerald-400" : "text-red-400"}`}>
+                        {e.type === "get" ? "+" : "-"}
+                        {currency(e.amount)}
+                      </span>
                     </div>
                   ))}
                   {activeEntries.length === 0 && (
-                    <p className="text-center py-6 text-xs text-on-surface-variant">No transaction entries found for this customer.</p>
+                    <p className="text-center py-5 text-[#75827b]">No transactions posted for {activeContact.name} yet.</p>
                   )}
                 </div>
               </div>
             </>
           ) : (
-            <div className="glass-card p-8 rounded-2xl text-center border border-white/5 text-xs text-on-surface-variant">
-              Select a contact on the left (or add a new contact) to record entries and view transaction logs.
+            <div className="bg-[#101613] p-8 rounded-xl text-center border border-white/[0.07] text-xs text-[#8a9790]">
+              Select a contact on the left or create a new contact to record khata transactions.
             </div>
           )}
-
         </div>
       </div>
 
       {/* Add Contact Modal */}
       {showAddContactModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div onClick={() => setShowAddContactModal(false)} className="fixed inset-0 bg-background/80 backdrop-blur-sm z-0" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="glass-card w-full max-w-md p-6 rounded-3xl z-10 relative space-y-4"
+            className="bg-[#101613] border border-white/[0.1] w-full max-w-md p-6 rounded-xl relative space-y-4"
           >
-            <div className="flex justify-between items-center mb-2">
-              <h3 className="font-headline-md text-lg text-white font-bold">Add New Contact</h3>
-              <button onClick={() => setShowAddContactModal(false)} className="text-on-surface-variant hover:text-white transition-colors">
-                <span className="material-symbols-outlined">close</span>
+            <div className="flex justify-between items-center">
+              <h3 className="text-base text-white font-semibold">Add Counterparty Contact</h3>
+              <button onClick={() => setShowAddContactModal(false)} className="text-[#7f8c85] hover:text-white">
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
             </div>
-            
-            <div className="space-y-1">
-              <label className="text-xs text-on-surface-variant font-semibold">Contact Name</label>
-              <input
-                value={newContactName}
-                onChange={(e) => setNewContactName(e.target.value)}
-                placeholder="e.g. Apex Textiles Ltd"
-                className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-3 text-sm text-on-surface focus:ring-1 focus:ring-primary"
-              />
-            </div>
 
-            <div className="space-y-1">
-              <label className="text-xs text-on-surface-variant font-semibold">Default Relationship</label>
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  onClick={() => setNewContactType("get")}
-                  className={`py-2 rounded-xl text-xs font-bold border transition-all ${
-                    newContactType === "get" ? "bg-primary text-background border-primary" : "bg-white/5 text-on-surface-variant border-transparent"
-                  }`}
-                >
-                  Receivable (Credit)
-                </button>
-                <button
-                  onClick={() => setNewContactType("give")}
-                  className={`py-2 rounded-xl text-xs font-bold border transition-all ${
-                    newContactType === "give" ? "bg-error text-on-error border-error" : "bg-white/5 text-on-surface-variant border-transparent"
-                  }`}
-                >
-                  Payable (Debit)
-                </button>
+            <form onSubmit={handleAddContact} className="space-y-4 text-xs">
+              <div>
+                <label className="text-[#aeb9b3] font-medium block mb-1">Business or Contact Name</label>
+                <input
+                  required
+                  value={newContactName}
+                  onChange={(e) => setNewContactName(e.target.value)}
+                  placeholder="e.g. Apex Distributors"
+                  className="w-full input-glass rounded-lg px-3.5 py-2.5 text-white outline-none"
+                />
               </div>
-            </div>
-
-            <button
-              onClick={handleAddContact}
-              className="w-full py-3 bg-primary text-background font-bold text-xs rounded-xl hover:brightness-110 active:scale-95 transition-all"
-            >
-              Create Account Ledger
-            </button>
+              <div>
+                <label className="text-[#aeb9b3] font-medium block mb-1">Default Account Direction</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setNewContactType("get")}
+                    className={`py-2 rounded-lg font-medium border ${
+                      newContactType === "get" ? "bg-emerald-500 text-[#052e1e] border-emerald-500 font-semibold" : "bg-[#0b100e] text-[#8a9790] border-white/[0.07]"
+                    }`}
+                  >
+                    Receivable
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewContactType("give")}
+                    className={`py-2 rounded-lg font-medium border ${
+                      newContactType === "give" ? "bg-red-500/20 text-red-400 border-red-500/40 font-semibold" : "bg-[#0b100e] text-[#8a9790] border-white/[0.07]"
+                    }`}
+                  >
+                    Payable
+                  </button>
+                </div>
+              </div>
+              <button type="submit" className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold rounded-lg">
+                Create Contact Ledger
+              </button>
+            </form>
           </motion.div>
         </div>
       )}
 
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-[120] bg-[#141c18] border border-white/[0.12] px-4 py-2.5 rounded-xl text-xs font-medium text-white shadow-2xl">
+          {toastMsg}
+        </div>
+      )}
     </div>
   );
 }

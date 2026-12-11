@@ -6,6 +6,7 @@ import { currency } from "@/lib/utils";
 import { getStoredSession } from "@/lib/api";
 import CreditCardBillCenter from "@/components/CreditCardBillCenter";
 import BillPaymentDetail from "@/components/BillPaymentDetail";
+import { AppIcon } from "@/components/AppIcon";
 
 type UtilityTab = "mobile" | "electricity" | "water" | "dth" | "gas" | "fastag" | "upi-qr" | "credit-card";
 
@@ -144,7 +145,7 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
                   : "bg-white/5 text-on-surface-variant hover:text-white border-transparent hover:bg-white/10"
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]">{tab.icon}</span>
+              <AppIcon name={tab.icon} className="w-4 h-4 shrink-0" />
               <span>{tab.label}</span>
             </button>
           );
@@ -158,8 +159,8 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
           animate={{ opacity: 1, scale: 1 }}
           className="glass-card p-8 rounded-3xl border border-primary/30 max-w-lg mx-auto text-center space-y-6 bg-gradient-to-b from-primary/5 to-transparent"
         >
-          <div className="w-16 h-16 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center mx-auto animate-bounce">
-            <span className="material-symbols-outlined text-primary text-3xl font-bold">check</span>
+          <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
+            <AppIcon name="check" className="w-6 h-6 text-emerald-400" />
           </div>
           <div>
             <h3 className="font-headline-md text-2xl font-bold text-white">Payment Successful!</h3>
@@ -189,8 +190,8 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
             {activeTab === "water" && (
               <div className="glass-card p-6 rounded-3xl space-y-6 border border-white/10">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-headline-md text-lg font-bold flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">water_drop</span>
+                  <h3 className="font-semibold text-base flex items-center gap-2 text-white">
+                    <AppIcon name="water_drop" className="w-4 h-4 text-emerald-400" />
                     Water Dues Lookup
                   </h3>
                   <span className="text-[10px] bg-primary/10 border border-primary/20 text-primary px-3 py-0.5 rounded-full uppercase tracking-wider font-bold">Live Status</span>
@@ -220,9 +221,9 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
                       />
                       <button
                         onClick={() => setWaterVerified(!!waterConsumerId)}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-primary hover:text-white transition-colors"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-white transition-colors"
                       >
-                        <span className="material-symbols-outlined text-lg">search_check</span>
+                        <AppIcon name="search_check" className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -298,8 +299,8 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
             {activeTab === "electricity" && (
               <div className="glass-card p-6 rounded-3xl space-y-6 border border-white/10">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-headline-md text-lg font-bold flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">bolt</span>
+                  <h3 className="font-semibold text-base flex items-center gap-2 text-white">
+                    <AppIcon name="bolt" className="w-4 h-4 text-emerald-400" />
                     Electricity Bill Center
                   </h3>
                 </div>
@@ -328,9 +329,9 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
                       />
                       <button
                         onClick={() => setElecVerified(!!elecConsumerId)}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-primary hover:text-white transition-colors"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-white transition-colors"
                       >
-                        <span className="material-symbols-outlined text-lg">search_check</span>
+                        <AppIcon name="search_check" className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -399,8 +400,8 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
             {activeTab === "mobile" && (
               <div className="glass-card p-6 rounded-3xl space-y-6 border border-white/10">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-headline-md text-lg font-bold flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">smartphone</span>
+                  <h3 className="font-semibold text-base flex items-center gap-2 text-white">
+                    <AppIcon name="smartphone" className="w-4 h-4 text-emerald-400" />
                     Mobile recharge plans
                   </h3>
                 </div>
@@ -519,8 +520,8 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
             {activeTab === "dth" && (
               <div className="glass-card p-6 rounded-3xl space-y-6 border border-white/10">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-headline-md text-lg font-bold flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">tv</span>
+                  <h3 className="font-semibold text-base flex items-center gap-2 text-white">
+                    <AppIcon name="tv" className="w-4 h-4 text-emerald-400" />
                     DTH Recharge Portal
                   </h3>
                 </div>
@@ -597,9 +598,9 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
             {activeTab === "gas" && (
               <div className="glass-card p-6 rounded-3xl space-y-6 border border-white/10">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-headline-md text-lg font-bold flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">local_gas_station</span>
-                    Gas Booking & Cylinder Bills
+                  <h3 className="font-semibold text-base flex items-center gap-2 text-white">
+                    <AppIcon name="local_gas_station" className="w-4 h-4 text-emerald-400" />
+                    Gas Booking &amp; Cylinder Bills
                   </h3>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -655,8 +656,8 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
             {activeTab === "fastag" && (
               <div className="glass-card p-6 rounded-3xl space-y-6 border border-white/10">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-headline-md text-lg font-bold flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">directions_car</span>
+                  <h3 className="font-semibold text-base flex items-center gap-2 text-white">
+                    <AppIcon name="directions_car" className="w-4 h-4 text-emerald-400" />
                     FASTag Hub
                   </h3>
                 </div>
@@ -721,16 +722,16 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
             {activeTab === "upi-qr" && (
               <div className="glass-card p-6 rounded-3xl space-y-6 border border-white/10">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-headline-md text-lg font-bold flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">qr_code_scanner</span>
-                    Scan & Pay UPI Portal
+                  <h3 className="font-semibold text-base flex items-center gap-2 text-white">
+                    <AppIcon name="qr_code_scanner" className="w-4 h-4 text-emerald-400" />
+                    Scan &amp; Pay UPI Portal
                   </h3>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                  <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-white/10 rounded-3xl bg-white/[0.02]">
-                    <span className="material-symbols-outlined text-5xl text-on-surface-variant/40 mb-4 animate-pulse">qr_code_scanner</span>
-                    <p className="text-xs font-bold text-white">Camera Simulator Active</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                  <div className="flex flex-col items-center justify-center p-6 border border-dashed border-white/[0.12] rounded-xl bg-[#0b100e]">
+                    <AppIcon name="qr_code_scanner" className="w-10 h-10 text-[#8a9790] mb-3" />
+                    <p className="text-xs font-semibold text-white">UPI QR Scanner Ready</p>
                     <p className="text-[10px] text-on-surface-variant mt-1 text-center max-w-xs leading-relaxed">
                       Place merchant/UPI QR code inside camera frame during live deployment tests.
                     </p>
@@ -776,11 +777,10 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
           <div className="col-span-12 lg:col-span-4 space-y-6">
             
             {/* Auto-pay control */}
-            <div className="glass-card p-6 rounded-2xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 blur-3xl rounded-full"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <span className="material-symbols-outlined text-primary">autorenew</span>
-                <h4 className="font-bold text-sm text-on-surface">Auto-Pay Smart Settings</h4>
+            <div className="bg-[#101613] border border-white/[0.07] p-5 rounded-xl">
+              <div className="flex items-center gap-2 mb-3">
+                <AppIcon name="autorenew" className="w-4 h-4 text-emerald-400" />
+                <h4 className="font-semibold text-sm text-white">Auto-Pay Settings</h4>
               </div>
               <p className="text-xs text-on-surface-variant leading-relaxed mb-4">
                 Enable auto-debit triggers for verified utilities to prevent late payment penalty charges.

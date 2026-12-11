@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { AppIcon } from "./AppIcon";
 
 interface Message {
   id: string;
@@ -356,48 +357,44 @@ export default function AIAdvisorView({ session, onRefreshData }: { session?: an
     { text: "Analyze my portfolio risk", icon: "analytics" },
     { text: "Optimize my tax-loss harvesting", icon: "percent" },
     { text: "Set savings budget strategy", icon: "payments" },
-    { text: "Detailed growth forecast", icon: "monitoring" },
+    { text: "Detailed growth forecast", icon: "show_chart" },
   ];
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] lg:h-[calc(100vh-10rem)] w-full rounded-3xl border border-white/10 bg-surface/20 backdrop-blur-xl relative overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-8rem)] lg:h-[calc(100vh-10rem)] w-full rounded-xl border border-white/[0.08] bg-[#101613] relative overflow-hidden">
       
       {/* Advisor Header */}
-      <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-surface-container/20">
+      <div className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between bg-[#0b100e]">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center relative">
-            <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
-              smart_toy
-            </span>
-            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-primary border-2 border-surface animate-pulse"></div>
+          <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center relative">
+            <AppIcon name="smart_toy" className="w-5 h-5 text-emerald-400" />
+            <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#0b100e]"></div>
           </div>
           <div>
-            <h3 className="font-headline-md text-base font-bold text-white leading-tight">FinSphere AI Strategist</h3>
-            <span className="text-[10px] text-primary uppercase font-bold tracking-wider">Active Analysis Online</span>
+            <h3 className="font-heading text-sm font-semibold text-white leading-tight">FinSphere AI Strategist</h3>
+            <span className="text-[11px] text-emerald-400 font-medium">Connected to live account ledger</span>
           </div>
         </div>
-        <div className="flex gap-2">
-          <button className="p-2 rounded-lg hover:bg-white/5 text-on-surface-variant hover:text-white transition-colors" title="Clear History" onClick={handleClearHistory}>
-            <span className="material-symbols-outlined text-[20px]">delete</span>
+        <div className="flex gap-1.5">
+          <button className="p-2 rounded-lg hover:bg-white/[0.06] text-[#8a9790] hover:text-white transition-colors" title="Clear History" onClick={handleClearHistory}>
+            <AppIcon name="delete" className="w-4 h-4" />
           </button>
-          <button className="p-2 rounded-lg hover:bg-white/5 text-on-surface-variant hover:text-white transition-colors" title="Download Report" onClick={handleDownloadChat}>
-            <span className="material-symbols-outlined text-[20px]">download</span>
+          <button className="p-2 rounded-lg hover:bg-white/[0.06] text-[#8a9790] hover:text-white transition-colors" title="Download Report" onClick={handleDownloadChat}>
+            <AppIcon name="download" className="w-4 h-4" />
           </button>
         </div>
       </div>
 
       {/* Messages Canvas */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
         {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center text-center py-20 opacity-60 max-w-md mx-auto space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-surface-container-high border border-white/10 flex items-center justify-center">
-              <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>
-                smart_toy
-              </span>
+          <div className="flex flex-col items-center justify-center text-center py-16 max-w-md mx-auto space-y-3">
+            <div className="w-12 h-12 rounded-xl bg-[#0b100e] border border-white/[0.08] flex items-center justify-center">
+              <AppIcon name="smart_toy" className="w-6 h-6 text-emerald-400" />
             </div>
-            <h4 className="font-headline-md text-lg text-on-surface font-semibold">Your Financial Strategist</h4>
-            <p className="font-body-md text-sm text-on-surface-variant">
-              Ask about your assets, tax saving strategies, budget optimizations, or growth projections. Click a prompt below to start.
+            <h4 className="font-heading text-base text-white font-semibold">Portfolio &amp; Cash-Flow Strategist</h4>
+            <p className="text-xs text-[#8a9790] leading-relaxed">
+              Ask about asset concentration, Section 80C / LTCG tax strategy, budget caps, or SIP compounding projections.
             </p>
           </div>
         )}
@@ -408,64 +405,68 @@ export default function AIAdvisorView({ session, onRefreshData }: { session?: an
             return (
               <motion.div
                 key={msg.id}
-                initial={{ opacity: 0, y: 15 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className={`flex gap-4 items-start ${isUser ? "justify-end" : "justify-start"}`}
+                transition={{ duration: 0.25 }}
+                className={`flex gap-3 items-start ${isUser ? "justify-end" : "justify-start"}`}
               >
                 {!isUser && (
-                  <div className="w-9 h-9 rounded-xl bg-primary-container flex-shrink-0 flex items-center justify-center mt-1 glow-pulse">
-                    <span className="material-symbols-outlined text-on-primary-container text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                      smart_toy
-                    </span>
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex-shrink-0 flex items-center justify-center mt-1">
+                    <AppIcon name="smart_toy" className="w-4 h-4 text-emerald-400" />
                   </div>
                 )}
                 
                 <div className={`flex flex-col max-w-[80%] ${isUser ? "items-end" : "items-start"}`}>
                   <div
-                    className={`px-5 py-3.5 rounded-2xl ${
+                    className={`px-4 py-3 rounded-xl ${
                       isUser
-                        ? "user-bubble rounded-tr-none text-white text-sm"
-                        : "ai-bubble rounded-tl-none text-on-surface text-sm space-y-4 relative overflow-hidden"
+                        ? "bg-emerald-500/15 border border-emerald-500/25 rounded-tr-none text-white text-xs md:text-sm"
+                        : "bg-[#0b100e] border border-white/[0.07] rounded-tl-none text-[#dce4de] text-xs md:text-sm space-y-3"
                     }`}
                   >
-                    {!isUser && (
-                      <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-primary to-transparent opacity-40"></div>
-                    )}
                     <p className="leading-relaxed whitespace-pre-line">{msg.text}</p>
                     
                     {msg.insight && (
-                      <div className="glass-card rounded-xl p-4 border border-white/10 flex items-center justify-between gap-4 bg-background/35 mt-2 bg-white/5">
+                      <div className="rounded-lg p-3.5 border border-white/[0.07] flex items-center justify-between gap-4 bg-[#101613]">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
-                            <span className="material-symbols-outlined text-primary text-[18px]">speed</span>
+                          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                            <AppIcon name="speed" className="w-4 h-4 text-emerald-400" />
                           </div>
                           <div>
-                            <p className="text-[9px] font-label-sm text-on-surface-variant uppercase tracking-wider">{msg.insight.label}</p>
-                            <p className="font-headline-md text-base text-primary font-bold">{msg.insight.value}</p>
+                            <p className="text-[10px] text-[#8a9790] uppercase">{msg.insight.label}</p>
+                            <p className="text-sm text-emerald-400 font-semibold">{msg.insight.value}</p>
                           </div>
                         </div>
                         <div className="text-right text-xs">
-                          <p className="font-semibold text-on-surface">{msg.insight.title}</p>
-                          <p className="text-[10px] text-on-surface-variant">{msg.insight.subtitle}</p>
+                          <p className="font-medium text-white">{msg.insight.title}</p>
+                          <p className="text-[11px] text-[#75827b]">{msg.insight.subtitle}</p>
                         </div>
                       </div>
                     )}
 
                     {msg.action && (
-                      <div className="glass-card rounded-xl p-4 border border-white/10 flex flex-col gap-3 bg-white/5 mt-2">
+                      <div className="rounded-lg p-3.5 border border-white/[0.07] flex flex-col gap-3 bg-[#101613]">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
-                            <span className="material-symbols-outlined text-primary text-[18px]">
-                              {msg.action.type === "SHIFT_BUDGET" ? "rule" : msg.action.type === "ADD_EXPENSE" ? "receipt_long" : msg.action.type === "MUTUAL_FUND_REBALANCE" ? "balance" : "stars"}
-                            </span>
+                          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                            <AppIcon
+                              name={
+                                msg.action.type === "SHIFT_BUDGET"
+                                  ? "rule"
+                                  : msg.action.type === "ADD_EXPENSE"
+                                  ? "receipt_long"
+                                  : msg.action.type === "MUTUAL_FUND_REBALANCE"
+                                  ? "balance"
+                                  : "stars"
+                              }
+                              className="w-4 h-4 text-emerald-400"
+                            />
                           </div>
                           <div className="flex-1">
-                            <p className="text-[10px] font-bold text-primary uppercase tracking-wider">
-                              AI Suggested Optimization
+                            <p className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
+                              Recommended Workspace Action
                             </p>
-                            <p className="text-xs text-on-surface">
+                            <p className="text-xs text-white">
                               {msg.action.type === "SHIFT_BUDGET" && `Shift budget limit for ${msg.action.payload.category}`}
                               {msg.action.type === "ADD_EXPENSE" && `Record target savings offset transaction`}
                               {msg.action.type === "CREATE_GOAL" && `Commit to target goal: ${msg.action.payload.title}`}
@@ -477,40 +478,40 @@ export default function AIAdvisorView({ session, onRefreshData }: { session?: an
                         <button
                           onClick={() => handleExecuteAction(msg.id, msg.action!)}
                           disabled={msg.action.executed || executingId === msg.id}
-                          className={`w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                          className={`w-full py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
                             msg.action.executed
-                              ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-default"
-                              : "bg-primary text-on-primary hover:bg-primary/90 hover:scale-[1.01] active:scale-[0.99]"
+                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 cursor-default"
+                              : "bg-emerald-500 hover:bg-emerald-400 text-[#052e1e]"
                           }`}
                         >
                           {executingId === msg.id ? (
                             <>
-                              <span className="animate-spin h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full" />
+                              <span className="animate-spin h-3.5 w-3.5 border-2 border-[#052e1e] border-t-transparent rounded-full" />
                               Executing...
                             </>
                           ) : msg.action.executed ? (
                             <>
-                              <span className="material-symbols-outlined text-sm">check_circle</span>
-                              Executed & Synced
+                              <AppIcon name="check_circle" className="w-4 h-4" />
+                              Executed &amp; Synced
                             </>
                           ) : (
                             <>
-                              <span className="material-symbols-outlined text-sm">bolt</span>
-                              Approve & Execute Optimization
+                              <AppIcon name="bolt" className="w-4 h-4" />
+                              Approve &amp; Execute Optimization
                             </>
                           )}
                         </button>
                       </div>
                     )}
                   </div>
-                  <span className="text-[9px] text-on-surface-variant mt-1.5 opacity-55">
-                    {msg.timestamp} {isUser ? "• Sent" : "• FinSphere Intelligence"}
+                  <span className="text-[10px] text-[#75827b] mt-1">
+                    {msg.timestamp} {isUser ? "· Sent" : "· FinSphere Advisor"}
                   </span>
                 </div>
 
                 {isUser && (
-                  <div className="w-8 h-8 rounded-lg bg-surface-container border border-white/5 flex-shrink-0 flex items-center justify-center mt-1">
-                    <span className="material-symbols-outlined text-[16px] text-on-surface-variant">person</span>
+                  <div className="w-8 h-8 rounded-lg bg-[#0b100e] border border-white/[0.08] flex-shrink-0 flex items-center justify-center mt-1">
+                    <AppIcon name="person" className="w-4 h-4 text-[#8a9790]" />
                   </div>
                 )}
               </motion.div>
@@ -518,20 +519,14 @@ export default function AIAdvisorView({ session, onRefreshData }: { session?: an
           })}
 
           {isTyping && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex gap-4 items-start justify-start"
-            >
-              <div className="w-9 h-9 rounded-xl bg-primary-container flex-shrink-0 flex items-center justify-center mt-1 glow-pulse">
-                <span className="material-symbols-outlined text-on-primary-container text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                  smart_toy
-                </span>
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3 items-start justify-start">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex-shrink-0 flex items-center justify-center mt-1">
+                <AppIcon name="smart_toy" className="w-4 h-4 text-emerald-400" />
               </div>
-              <div className="ai-bubble rounded-2xl rounded-tl-none px-5 py-4 text-on-surface-variant text-xs flex items-center gap-1">
-                <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce"></span>
-                <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce delay-150"></span>
-                <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce delay-300"></span>
+              <div className="bg-[#0b100e] border border-white/[0.07] rounded-xl rounded-tl-none px-4 py-3 text-[#8a9790] text-xs flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce"></span>
+                <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce delay-150"></span>
+                <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce delay-300"></span>
               </div>
             </motion.div>
           )}
@@ -539,60 +534,65 @@ export default function AIAdvisorView({ session, onRefreshData }: { session?: an
         <div ref={chatEndRef} />
       </div>
 
-      {/* Prompts and Input Bar */}
-      <div className="p-4 border-t border-white/10 bg-surface-container/20">
-        <div className="max-w-3xl mx-auto space-y-4">
-          
-          {/* Quick chip buttons */}
-          <div className="flex flex-wrap gap-2 justify-start no-scrollbar overflow-x-auto pb-1">
+      {/* Input Bar */}
+      <div className="p-4 border-t border-white/[0.07] bg-[#0b100e]">
+        <div className="max-w-3xl mx-auto space-y-3">
+          <div className="flex flex-wrap gap-2 justify-start no-scrollbar overflow-x-auto">
             {quickPrompts.map((prompt, idx) => (
               <button
                 key={idx}
                 onClick={() => handleSend(prompt.text)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/10 bg-surface-container hover:bg-primary/10 hover:border-primary/30 text-xs text-on-surface-variant hover:text-primary transition-all active:scale-95 whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#101613] hover:border-emerald-500/40 text-xs text-[#94a19a] hover:text-white transition-colors whitespace-nowrap"
               >
-                <span className="material-symbols-outlined text-[14px]">{prompt.icon}</span>
+                <AppIcon name={prompt.icon} className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{prompt.text}</span>
               </button>
             ))}
           </div>
 
-          {/* Chat text input prompt box */}
-          <div className="glass-card rounded-2xl p-1.5 flex items-center gap-2 shadow-2xl focus-within:ring-1 focus-within:ring-primary/40 transition-all bg-background/45 border-white/5">
-            <button className="p-2.5 text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center" onClick={() => showToast("Attachment upload is limited to PDF/CSV in Elite tier.")}>
-              <span className="material-symbols-outlined text-[20px]">attach_file</span>
+          <div className="rounded-xl p-1.5 flex items-center gap-2 bg-[#101613] border border-white/[0.08] focus-within:border-emerald-500/50 transition-colors">
+            <button
+              className="p-2 text-[#75827b] hover:text-white transition-colors"
+              onClick={() => showToast("Attachment parsing supports PDF & CSV bank statements.")}
+            >
+              <AppIcon name="attach_file" className="w-4 h-4" />
             </button>
             <input
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") handleSend();
+                if (e.key === "Enter") void handleSend();
               }}
-              className="flex-1 bg-transparent border-none focus:ring-0 text-sm text-on-surface placeholder:text-on-surface-variant/40 outline-none"
-              placeholder="Ask about your investments, taxes, or budget..."
+              className="flex-1 bg-transparent border-none text-xs md:text-sm text-white placeholder:text-[#66736c] outline-none"
+              placeholder="Ask about your portfolio risk, tax saving, or monthly budget..."
               type="text"
             />
-            <button className="p-2.5 text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center" onClick={() => showToast("Microphone voice recognition requires Pro Tier access.")}>
-              <span className="material-symbols-outlined text-[20px]">mic</span>
+            <button
+              className="p-2 text-[#75827b] hover:text-white transition-colors"
+              onClick={() => showToast("Voice input requires browser microphone permission.")}
+            >
+              <AppIcon name="mic" className="w-4 h-4" />
             </button>
             <button
-              onClick={() => handleSend()}
-              className="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all"
+              onClick={() => void handleSend()}
+              className="w-9 h-9 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] flex items-center justify-center transition-colors"
+              aria-label="Send message"
             >
-              <span className="material-symbols-outlined font-bold text-[18px]">arrow_upward</span>
+              <AppIcon name="arrow_upward" className="w-4 h-4" />
             </button>
           </div>
         </div>
       </div>
+
       <AnimatePresence>
         {toastMsg && (
           <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="absolute bottom-24 left-1/2 transform -translate-x-1/2 px-5 py-3 rounded-xl bg-surface-container-highest/90 border border-primary/30 text-xs font-semibold text-primary shadow-2xl flex items-center gap-2 backdrop-blur-md z-50 text-center max-w-sm"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            className="absolute bottom-24 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl bg-[#141c18] border border-white/[0.12] text-xs font-medium text-white shadow-2xl flex items-center gap-2 z-50"
           >
-            <span className="material-symbols-outlined text-primary text-base">info</span>
+            <AppIcon name="info" className="w-4 h-4 text-emerald-400" />
             <span>{toastMsg}</span>
           </motion.div>
         )}

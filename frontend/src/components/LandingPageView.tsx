@@ -9,13 +9,15 @@ import ThreeJsHeroVisual from "./ThreeJsHeroVisual";
 import FeaturesExplorer from "./FeaturesExplorer";
 import PricingView from "./PricingView";
 import AIEngine from "./AIEngine";
+import { AppIcon } from "./AppIcon";
 
 export default function LandingPageView({ onSession }: { onSession: (session: Session) => void }) {
   const router = useRouter();
-  const [authModal, setAuthModal] = useState<"login" | "register" | "forgot" | "verify" | "reset" | null>(null);
+  const [authModal, setAuthModal] = useState<"login" | "forgot" | "verify" | "reset" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [activeSection, setActiveSection] = useState("home");
+  const [policyModal, setPolicyModal] = useState<"privacy" | "terms" | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -33,7 +35,6 @@ export default function LandingPageView({ onSession }: { onSession: (session: Se
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // OTP inputs state
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [timer, setTimer] = useState(45);
 
@@ -68,7 +69,6 @@ export default function LandingPageView({ onSession }: { onSession: (session: Se
     }
   };
 
-
   const handleForgotSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setAuthModal("verify");
@@ -81,36 +81,30 @@ export default function LandingPageView({ onSession }: { onSession: (session: Se
 
   const handleResetSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    alert("Password reset successfully! Please log in.");
     setAuthModal("login");
   };
 
   return (
-    <div className="min-h-screen bg-background text-on-surface selection:bg-primary selection:text-on-primary overflow-x-hidden relative">
-      
-      {/* Background Decor */}
-      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px] -z-10"></div>
-      <div className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-secondary/5 rounded-full blur-[150px] -z-10"></div>
-
+    <div className="min-h-screen bg-[#090d0b] text-[#dce4de] selection:bg-emerald-500 selection:text-[#052e1e] overflow-x-hidden relative">
       {/* Top Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-surface/40 backdrop-blur-xl border-b border-white/10 px-6 h-16 flex items-center justify-between">
-        <button 
+      <header className="fixed top-0 left-0 right-0 z-50 bg-[#090d0b]/90 backdrop-blur-md border-b border-white/[0.06] px-6 h-16 flex items-center justify-between">
+        <button
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="flex items-center gap-3 hover:opacity-90 active:scale-[0.98] transition-all text-left focus:outline-none"
+          className="flex items-center gap-2.5 hover:opacity-90 transition-opacity text-left focus:outline-none"
         >
-          <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-11 h-11 object-contain rounded-xl" />
-          <span className="font-headline-md text-lg font-extrabold text-primary tracking-tight">FinSphere AI</span>
+          <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-9 h-9 object-contain rounded-lg" />
+          <span className="font-heading text-base font-bold text-white tracking-tight">FinSphere AI</span>
         </button>
-        <nav className="hidden md:flex items-center gap-8 text-xs font-semibold">
-          <a className={activeSection === "home" ? "text-primary border-b-2 border-primary pb-1" : "text-on-surface-variant hover:text-primary transition-colors"} href="#home">Home</a>
-          <a className={activeSection === "features" ? "text-primary border-b-2 border-primary pb-1" : "text-on-surface-variant hover:text-primary transition-colors"} href="#features">Features</a>
-          <a className={activeSection === "ai-engine" ? "text-primary border-b-2 border-primary pb-1" : "text-on-surface-variant hover:text-primary transition-colors"} href="#ai-engine">AI Engine</a>
-          <a className={activeSection === "pricing" ? "text-primary border-b-2 border-primary pb-1" : "text-on-surface-variant hover:text-primary transition-colors"} href="#pricing">Pricing</a>
+        <nav className="hidden md:flex items-center gap-7 text-xs font-medium">
+          <a className={activeSection === "home" ? "text-emerald-400" : "text-[#8a9790] hover:text-white transition-colors"} href="#home">Home</a>
+          <a className={activeSection === "features" ? "text-emerald-400" : "text-[#8a9790] hover:text-white transition-colors"} href="#features">Features</a>
+          <a className={activeSection === "ai-engine" ? "text-emerald-400" : "text-[#8a9790] hover:text-white transition-colors"} href="#ai-engine">Projection Engine</a>
+          <a className={activeSection === "pricing" ? "text-emerald-400" : "text-[#8a9790] hover:text-white transition-colors"} href="#pricing">Pricing</a>
         </nav>
-        <div className="flex items-center gap-4">
-          <button 
+        <div className="flex items-center gap-3">
+          <button
             onClick={() => router.push("/login")}
-            className="px-4 py-1.5 rounded-lg bg-primary text-background text-xs font-bold hover:brightness-110 transition-all shadow-md shadow-primary/10"
+            className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] text-xs font-semibold transition-colors"
           >
             Log In
           </button>
@@ -118,267 +112,282 @@ export default function LandingPageView({ onSession }: { onSession: (session: Se
       </header>
 
       {/* Hero Section */}
-      <section id="home" className="relative pt-32 pb-20 px-6 max-w-7xl mx-auto min-h-screen flex flex-col items-center justify-center">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center w-full">
-          
-          <div className="z-10 text-center lg:text-left space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/10 border border-primary/20">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-              <span className="font-label-sm text-xs text-primary font-bold tracking-wider uppercase">Next-Gen Wealth Intelligence</span>
+      <section id="home" className="relative pt-28 pb-16 px-6 max-w-7xl mx-auto min-h-[88vh] flex flex-col justify-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center w-full">
+          <div className="lg:col-span-6 text-center lg:text-left space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#101613] border border-white/[0.08]">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span className="text-[11px] text-[#aeb9b3] font-medium">Personal Finance, SIPs &amp; Credit Intelligence</span>
             </div>
-            <h1 className="font-display-lg text-5xl md:text-6xl font-extrabold tracking-tight leading-none text-white">
-              Your Wealth,<br /><span className="emerald-gradient-text italic font-bold">Evolved by AI.</span>
+            <h1 className="font-heading text-4xl md:text-5xl xl:text-[54px] font-bold tracking-tight leading-[1.08] text-white">
+              Structured clarity for every rupee you earn and invest.
             </h1>
-            <p className="font-body-lg text-base md:text-lg text-on-surface-variant max-w-xl mx-auto lg:mx-0 leading-relaxed">
-              The only financial super-app that thinks as fast as you do. Track, invest, and grow with precision using institutional-grade algorithms.
+            <p className="text-sm md:text-base text-[#8a9790] max-w-xl mx-auto lg:mx-0 leading-relaxed">
+              Manage budgets, track UPI and utility bills, model credit utilization impact, and project SIP compounding inside one disciplined financial workspace.
             </p>
-            <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start pt-4">
-              <button 
+            <div className="flex flex-col sm:flex-row items-center gap-3 justify-center lg:justify-start pt-2">
+              <button
                 onClick={() => router.push("/login?signup=true")}
-                className="relative overflow-hidden bg-gradient-to-br from-primary to-primary-container text-background px-8 py-3.5 rounded-xl font-bold flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20"
+                className="bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] px-6 py-3 rounded-lg font-semibold text-xs flex items-center gap-2 transition-colors w-full sm:w-auto justify-center"
               >
                 Get Started
-                <span className="material-symbols-outlined text-base">arrow_forward</span>
+                <AppIcon name="arrow_forward" className="w-4 h-4" />
               </button>
-              <button 
+              <button
                 onClick={() => router.push("/watch-demo")}
-                className="glass-card hover:bg-white/10 text-white px-8 py-3.5 rounded-xl font-bold flex items-center gap-2 transition-all active:scale-95"
+                className="bg-[#101613] hover:bg-white/[0.06] border border-white/[0.09] text-white px-6 py-3 rounded-lg font-medium text-xs flex items-center gap-2 transition-colors w-full sm:w-auto justify-center"
               >
-                <span className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>play_circle</span>
+                <AppIcon name="play_circle" className="w-4 h-4 text-emerald-400" />
                 Watch Demo
               </button>
             </div>
+
+            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/[0.07] max-w-md mx-auto lg:mx-0">
+              <div>
+                <p className="text-lg font-semibold text-white tabular-nums">12–14%</p>
+                <p className="text-[11px] text-[#75827b]">SIP CAGR modeling</p>
+              </div>
+              <div>
+                <p className="text-lg font-semibold text-white tabular-nums">300–900</p>
+                <p className="text-[11px] text-[#75827b]">Credit score factors</p>
+              </div>
+              <div>
+                <p className="text-lg font-semibold text-white tabular-nums">UPI &amp; BBPS</p>
+                <p className="text-[11px] text-[#75827b]">Utility &amp; card settlement</p>
+              </div>
+            </div>
           </div>
 
-          {/* WebGL Hero Scene container */}
-          <div className="relative z-10 h-[350px] lg:h-[500px] flex items-center justify-center border border-white/5 bg-white/[0.01] rounded-[2rem] overflow-hidden shadow-2xl">
-            <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-surface-container/50 px-3 py-1.5 rounded-full border border-white/5">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-              <span className="text-[10px] text-primary uppercase font-bold tracking-wider">Neural WebGL Engine</span>
+          <div className="lg:col-span-6 relative h-[340px] lg:h-[460px] flex items-center justify-center border border-white/[0.07] bg-[#0e1411] rounded-2xl overflow-hidden">
+            <div className="absolute top-3.5 left-3.5 z-20 flex items-center gap-2 bg-[#101613]/90 px-3 py-1 rounded-full border border-white/[0.08]">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span className="text-[11px] text-[#cfd8d3] font-medium">Interactive Portfolio Allocation</span>
             </div>
             <ThreeJsHeroVisual />
           </div>
-
         </div>
       </section>
 
-      {/* Social Proof Marquee Ticker */}
-      <div className="py-12 bg-surface-container-low border-y border-white/5 overflow-hidden">
-        <div className="flex gap-24 items-center animate-ticker whitespace-nowrap">
-          <div className="flex gap-24 items-center text-on-surface-variant font-extrabold text-sm opacity-40 uppercase tracking-widest">
-            <span>Orion Capital</span>
-            <span>Zenith Trust</span>
-            <span>Lumina Banc</span>
-            <span>Valor Partners</span>
-            <span>Equinox Global</span>
-            <span>Vertex Asset</span>
-          </div>
-          <div className="flex gap-24 items-center text-on-surface-variant font-extrabold text-sm opacity-40 uppercase tracking-widest">
-            <span>Orion Capital</span>
-            <span>Zenith Trust</span>
-            <span>Lumina Banc</span>
-            <span>Valor Partners</span>
-            <span>Equinox Global</span>
-            <span>Vertex Asset</span>
+      {/* Supported Standards Strip */}
+      <div className="py-6 bg-[#0b100e] border-y border-white/[0.06]">
+        <div className="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-6 text-xs text-[#75827b]">
+          <span className="font-medium text-[#94a19a]">Built around Indian personal finance workflows:</span>
+          <div className="flex flex-wrap items-center gap-8 font-medium">
+            <span>UPI Intent &amp; QR</span>
+            <span>BBPS Utility Settlement</span>
+            <span>FICO-Aligned Utilization</span>
+            <span>Section 80C / LTCG Tax</span>
+            <span>Merchant Khata Ledger</span>
           </div>
         </div>
       </div>
 
       {/* Features Section */}
-      <section id="features" className="py-24 px-6 max-w-7xl mx-auto space-y-16">
+      <section id="features" className="py-20 px-6 max-w-7xl mx-auto">
         <FeaturesExplorer />
       </section>
 
-      {/* AI Engine Section */}
-      <section id="ai-engine" className="py-24 px-6 max-w-7xl mx-auto space-y-16">
-        <div className="text-center space-y-4">
-          <span className="font-label-sm text-primary text-xs uppercase tracking-widest font-semibold">Real-Time Intelligence</span>
-          <h2 className="font-display-lg text-3xl md:text-4xl font-extrabold text-white">Neural AI Engine</h2>
-          <p className="text-on-surface-variant text-sm max-w-2xl mx-auto">
-            Interact with our institutional-grade AI core to run calculations, simulate tax implications, and optimize strategies instantly.
+      {/* Financial Projection Engine Section */}
+      <section id="ai-engine" className="py-20 px-6 max-w-7xl mx-auto space-y-10 border-t border-white/[0.06]">
+        <div className="max-w-2xl space-y-2">
+          <span className="text-xs font-medium text-emerald-400 uppercase tracking-wider">Interactive Calculator</span>
+          <h2 className="font-heading text-2xl md:text-3xl font-bold text-white">Compounding &amp; Tax Optimization Engine</h2>
+          <p className="text-[#8a9790] text-sm">
+            Adjust monthly SIP contributions, expected annual returns, and horizon to evaluate real monthly-compounded corpus growth and Section 80C deductions.
           </p>
         </div>
-        <div className="glass-card rounded-[2rem] border border-white/10 p-6 md:p-8 bg-surface-container/30 relative overflow-hidden max-w-6xl mx-auto shadow-2xl flex flex-col">
+        <div className="rounded-2xl border border-white/[0.07] p-6 md:p-8 bg-[#101613]">
           <AIEngine />
         </div>
       </section>
 
       {/* Pricing Section */}
-      <section id="pricing" className="py-24 px-6 max-w-7xl mx-auto space-y-16">
+      <section id="pricing" className="py-20 px-6 max-w-7xl mx-auto border-t border-white/[0.06]">
         <PricingView />
       </section>
 
       {/* Footer */}
-      <footer className="py-20 px-6 border-t border-white/5 bg-surface-container-lowest text-xs">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
-          <div className="max-w-md space-y-3 text-center md:text-left">
-            <div className="flex items-center gap-3 justify-center md:justify-start mb-2">
+      <footer className="py-14 px-6 border-t border-white/[0.06] bg-[#0b100e] text-xs">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
+          <div className="max-w-md space-y-2.5">
+            <div className="flex items-center gap-2.5">
               <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-6 h-6 object-contain rounded-md" />
-              <span className="font-headline-md text-lg font-extrabold text-primary">FinSphere AI</span>
+              <span className="font-heading text-base font-bold text-white">FinSphere AI</span>
             </div>
-            <p className="text-on-surface-variant leading-relaxed">
-              Redefining the financial ecosystem through intelligence and transparency. Join the elite tier of investors today.
+            <p className="text-[#7f8c85] leading-relaxed">
+              Transparent cash-flow analytics, credit score factor modeling, SIP projection calculators, and merchant bookkeeping.
             </p>
           </div>
-          <div className="flex gap-4">
-            <a className="p-2.5 rounded-full glass-card hover:bg-primary/10 hover:text-primary transition-all flex items-center justify-center" href="https://github.com/ASHISH-7142023/FinSphere-AI" target="_blank" rel="noopener noreferrer"><span className="material-symbols-outlined text-base">public</span></a>
-            <a className="p-2.5 rounded-full glass-card hover:bg-primary/10 hover:text-primary transition-all flex items-center justify-center" href="mailto:support@finsphere.ai"><span className="material-symbols-outlined text-base">alternate_email</span></a>
+          <div className="flex gap-3">
+            <a
+              className="p-2.5 rounded-lg bg-[#101613] border border-white/[0.07] hover:border-white/[0.15] text-[#94a19a] hover:text-white transition-colors"
+              href="https://github.com/ASHISH-7142023/FinSphere-AI"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="GitHub Repository"
+            >
+              <AppIcon name="public" className="w-4 h-4" />
+            </a>
+            <a
+              className="p-2.5 rounded-lg bg-[#101613] border border-white/[0.07] hover:border-white/[0.15] text-[#94a19a] hover:text-white transition-colors"
+              href="mailto:support@finsphere.ai"
+              title="Email Support"
+            >
+              <AppIcon name="alternate_email" className="w-4 h-4" />
+            </a>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 text-on-surface-variant">
+        <div className="max-w-7xl mx-auto mt-10 pt-6 border-t border-white/[0.06] flex flex-col md:flex-row justify-between items-center gap-4 text-[#75827b]">
           <p>© 2026 FinSphere AI. All rights reserved.</p>
           <div className="flex gap-6">
-            <a className="hover:text-on-surface cursor-pointer" onClick={(e) => { e.preventDefault(); alert("Privacy Policy: All FinSphere AI sessions, simulated accounts, and database integrations are processed client-side. No sensitive credentials or credit score parameters are permanently stored or shared."); }}>Privacy Policy</a>
-            <a className="hover:text-on-surface cursor-pointer" onClick={(e) => { e.preventDefault(); alert("Terms of Service: This sandbox platform simulates artificial intelligence credit modeling and asset trading for demo purposes. Users assume full responsibility for inputting mock parameters."); }}>Terms of Service</a>
+            <button onClick={() => setPolicyModal("privacy")} className="hover:text-white transition-colors">Privacy Policy</button>
+            <button onClick={() => setPolicyModal("terms")} className="hover:text-white transition-colors">Terms of Service</button>
           </div>
         </div>
       </footer>
 
-      {/* High-Fidelity Authentication Modals Overlay Container */}
+      {policyModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-[#101613] border border-white/[0.1] rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-white">
+                {policyModal === "privacy" ? "Privacy Policy" : "Terms of Service"}
+              </h3>
+              <button onClick={() => setPolicyModal(null)} className="text-[#7f8c85] hover:text-white">
+                <AppIcon name="close" className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#94a19a] leading-relaxed">
+              {policyModal === "privacy"
+                ? "All FinSphere AI financial calculations, demo accounts, and ledger records run within your configured local or API workspace. No payment credentials are transmitted to external gateways."
+                : "FinSphere AI provides financial modeling, budget analytics, credit factor simulations, and utility workflows for personal planning and demonstration."}
+            </p>
+            <button
+              onClick={() => setPolicyModal(null)}
+              className="w-full py-2.5 rounded-lg bg-emerald-500 text-[#052e1e] text-xs font-semibold"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
       <AnimatePresence>
         {authModal !== null && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            {/* Backdrop blur */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setAuthModal(null)}
-              className="fixed inset-0 bg-background/80 backdrop-blur-md z-0"
+              className="fixed inset-0 bg-black/75 backdrop-blur-sm z-0"
             />
-
-            {/* Modal Card content */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="glass-panel w-full max-w-md overflow-hidden rounded-[2rem] p-8 md:p-10 z-10 relative conic-border bg-surface-container/60 border border-white/10"
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              className="w-full max-w-md overflow-hidden rounded-2xl p-7 z-10 relative bg-[#101613] border border-white/[0.1] shadow-2xl"
             >
-              {/* Close Button */}
-              <button 
+              <button
                 onClick={() => setAuthModal(null)}
-                className="absolute top-4 right-4 text-on-surface-variant hover:text-white transition-colors"
+                className="absolute top-4 right-4 text-[#7f8c85] hover:text-white transition-colors"
               >
-                <span className="material-symbols-outlined">close</span>
+                <AppIcon name="close" className="w-4 h-4" />
               </button>
 
-              {/* Secure encrypted badge */}
-              <div className="flex items-center gap-1.5 bg-surface-container-high/60 px-3.5 py-1.5 rounded-full border border-white/5 w-fit mx-auto mb-6">
-                <span className="material-symbols-outlined text-primary text-xs" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span>
-                <span className="text-[9px] font-bold uppercase tracking-wider text-primary">AES-256 SECURED CONNECTION</span>
+              <div className="flex items-center gap-1.5 bg-white/[0.04] px-3 py-1 rounded-full border border-white/[0.07] w-fit mx-auto mb-5">
+                <AppIcon name="lock" className="w-3 h-3 text-emerald-400" />
+                <span className="text-[10px] font-medium text-[#cfd8d3]">TLS 1.3 Encrypted Session</span>
               </div>
 
-              {/* Login form */}
               {authModal === "login" && (
-                <div className="space-y-6">
+                <div className="space-y-5">
                   <div className="text-center">
-                    <h2 className="font-headline-md text-2xl font-bold text-white">Welcome Back</h2>
-                    <p className="text-on-surface-variant text-xs mt-1">Please enter your credentials to log in.</p>
+                    <h2 className="font-heading text-xl font-semibold text-white">Welcome Back</h2>
+                    <p className="text-[#8a9790] text-xs mt-1">Sign in to access your workspace.</p>
                   </div>
                   <form onSubmit={handleLoginSubmit} className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-on-surface-variant" htmlFor="email">Email Address</label>
+                      <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="email">Email Address</label>
                       <div className="relative">
-                        <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">mail</span>
+                        <AppIcon name="mail" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                         <input
                           name="email"
                           id="email"
                           type="email"
-                          className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm"
-                          placeholder="your.email@example.com"
+                          className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm"
+                          placeholder="name@company.com"
                           required
                         />
                       </div>
                     </div>
                     <div className="space-y-1.5">
                       <div className="flex justify-between items-center">
-                        <label className="text-xs font-semibold text-on-surface-variant" htmlFor="password">Password</label>
-                        <button 
-                          type="button"
-                          onClick={() => setAuthModal("forgot")}
-                          className="text-[10px] text-primary hover:underline"
-                        >
+                        <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="password">Password</label>
+                        <button type="button" onClick={() => setAuthModal("forgot")} className="text-[11px] text-emerald-400 hover:underline">
                           Forgot Password?
                         </button>
                       </div>
                       <div className="relative">
-                        <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">lock</span>
+                        <AppIcon name="lock" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
                         <input
                           name="password"
                           id="password"
                           type="password"
-                          className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm"
+                          className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm"
                           placeholder="••••••••"
                           required
                         />
                       </div>
                     </div>
-                    {error && <p className="text-[10px] text-error font-bold text-left">{error}</p>}
+                    {error && <p className="text-xs text-red-400 font-medium">{error}</p>}
                     <button
                       type="submit"
                       disabled={busy}
-                      className="btn-emerald-gradient w-full py-3.5 rounded-xl text-background font-bold text-sm flex items-center justify-center gap-2 hover:shadow-lg transition-all"
+                      className="w-full py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
                     >
-                      {busy ? "Signing in..." : <>Log In <span className="material-symbols-outlined text-lg">login</span></>}
+                      {busy ? "Signing in..." : <>Log In <AppIcon name="login" className="w-4 h-4" /></>}
                     </button>
                   </form>
-                  <p className="text-xs text-on-surface-variant text-center">
-                    Don't have an account?{" "}
-                    <button onClick={() => router.push("/login?signup=true")} className="text-primary font-bold hover:underline">Sign Up</button>
+                  <p className="text-xs text-[#8a9790] text-center">
+                    Don&apos;t have an account?{" "}
+                    <button onClick={() => router.push("/login?signup=true")} className="text-emerald-400 font-medium hover:underline">Sign Up</button>
                   </p>
                 </div>
               )}
 
-
-
-              {/* Forgot Password modal form */}
               {authModal === "forgot" && (
-                <div className="space-y-6">
+                <div className="space-y-5">
                   <div className="text-center">
-                    <h2 className="font-headline-md text-2xl font-bold text-white">Reset Password</h2>
-                    <p className="text-on-surface-variant text-xs mt-1">Enter your registered email to receive a recovery code.</p>
+                    <h2 className="font-heading text-xl font-semibold text-white">Reset Password</h2>
+                    <p className="text-[#8a9790] text-xs mt-1">Enter your email to receive a 6-digit verification code.</p>
                   </div>
                   <form onSubmit={handleForgotSubmit} className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-on-surface-variant" htmlFor="recovery-email">Email Address</label>
+                      <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="recovery-email">Email Address</label>
                       <div className="relative">
-                        <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">mail</span>
-                        <input
-                          name="email"
-                          id="recovery-email"
-                          type="email"
-                          className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm"
-                          placeholder="alex@example.com"
-                          required
-                        />
+                        <AppIcon name="mail" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
+                        <input name="email" id="recovery-email" type="email" className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm" placeholder="name@company.com" required />
                       </div>
                     </div>
-                    <button
-                      type="submit"
-                      className="btn-emerald-gradient w-full py-3.5 rounded-xl text-background font-bold text-sm flex items-center justify-center gap-2 hover:shadow-lg transition-all"
-                    >
-                      Send Verification Code
-                      <span className="material-symbols-outlined text-lg">send</span>
+                    <button type="submit" className="w-full py-3 rounded-lg bg-emerald-500 text-[#052e1e] font-semibold text-sm flex items-center justify-center gap-2">
+                      Send Verification Code <AppIcon name="send" className="w-4 h-4" />
                     </button>
                   </form>
-                  <button 
-                    onClick={() => setAuthModal("login")}
-                    className="text-xs text-primary font-bold hover:underline block mx-auto text-center"
-                  >
+                  <button onClick={() => setAuthModal("login")} className="text-xs text-emerald-400 font-medium hover:underline block mx-auto">
                     Back to Log In
                   </button>
                 </div>
               )}
 
-              {/* Verify OTP digits */}
               {authModal === "verify" && (
-                <div className="space-y-6">
+                <div className="space-y-5">
                   <div className="text-center">
-                    <h2 className="font-headline-md text-2xl font-bold text-white">Verify Identity</h2>
-                    <p className="text-on-surface-variant text-xs mt-1">Enter the 6-digit code sent to your email.</p>
+                    <h2 className="font-heading text-xl font-semibold text-white">Verify Identity</h2>
+                    <p className="text-[#8a9790] text-xs mt-1">Enter the 6-digit code sent to your email.</p>
                   </div>
-                  <form onSubmit={handleVerifySubmit} className="space-y-6">
-                    <div className="flex justify-between gap-2.5">
+                  <form onSubmit={handleVerifySubmit} className="space-y-5">
+                    <div className="flex justify-between gap-2">
                       {otp.map((digit, idx) => (
                         <input
                           key={idx}
@@ -392,85 +401,63 @@ export default function LandingPageView({ onSession }: { onSession: (session: Se
                               const nextOtp = [...otp];
                               nextOtp[idx] = val;
                               setOtp(nextOtp);
-                              if (val && idx < 5) {
-                                document.getElementById(`otp-${idx + 1}`)?.focus();
-                              }
+                              if (val && idx < 5) document.getElementById(`otp-${idx + 1}`)?.focus();
                             }
                           }}
                           onKeyDown={(e) => {
-                            if (e.key === "Backspace" && !otp[idx] && idx > 0) {
-                              document.getElementById(`otp-${idx - 1}`)?.focus();
-                            }
+                            if (e.key === "Backspace" && !otp[idx] && idx > 0) document.getElementById(`otp-${idx - 1}`)?.focus();
                           }}
-                          className="w-12 h-16 bg-surface-container-lowest border-2 border-white/10 rounded-xl text-center text-primary font-bold text-xl focus:border-primary focus:ring-0 transition-all"
+                          className="w-11 h-13 bg-[#090d0b] border border-white/[0.12] rounded-lg text-center text-white font-semibold text-lg focus:border-emerald-500 outline-none"
                         />
                       ))}
                     </div>
-                    <div className="text-center text-xs space-y-2">
-                      <p className="text-on-surface-variant">
-                        Resend OTP in <span className="text-primary font-bold">{`00:${timer < 10 ? `0${timer}` : timer}`}</span>
+                    <div className="text-center text-xs space-y-1.5">
+                      <p className="text-[#8a9790]">
+                        Resend OTP in <span className="text-white font-mono">{`00:${timer < 10 ? `0${timer}` : timer}`}</span>
                       </p>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         disabled={timer > 0}
                         onClick={() => {
                           setTimer(45);
                           setOtp(["", "", "", "", "", ""]);
                         }}
-                        className={`text-primary font-bold hover:underline ${timer > 0 ? "opacity-40 cursor-not-allowed" : ""}`}
+                        className={`text-emerald-400 font-medium hover:underline ${timer > 0 ? "opacity-40 cursor-not-allowed" : ""}`}
                       >
                         Resend Code
                       </button>
                     </div>
-                    <button
-                      type="submit"
-                      className="btn-emerald-gradient w-full py-3.5 rounded-xl text-background font-bold text-sm flex items-center justify-center gap-2 hover:shadow-lg transition-all"
-                    >
-                      Verify & Proceed
-                      <span className="material-symbols-outlined text-lg">check_circle</span>
+                    <button type="submit" className="w-full py-3 rounded-lg bg-emerald-500 text-[#052e1e] font-semibold text-sm flex items-center justify-center gap-2">
+                      Verify &amp; Proceed <AppIcon name="check_circle" className="w-4 h-4" />
                     </button>
                   </form>
                 </div>
               )}
 
-              {/* Reset Password form */}
               {authModal === "reset" && (
-                <div className="space-y-6">
+                <div className="space-y-5">
                   <div className="text-center">
-                    <h2 className="font-headline-md text-2xl font-bold text-white">Choose New Password</h2>
-                    <p className="text-on-surface-variant text-xs mt-1">Please type your secure new password.</p>
+                    <h2 className="font-heading text-xl font-semibold text-white">Choose New Password</h2>
+                    <p className="text-[#8a9790] text-xs mt-1">Enter a strong password of at least 8 characters.</p>
                   </div>
                   <form onSubmit={handleResetSubmit} className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-on-surface-variant" htmlFor="new-pw">New Password</label>
+                      <label className="text-xs font-medium text-[#aeb9b3]" htmlFor="new-pw">New Password</label>
                       <div className="relative">
-                        <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">lock</span>
-                        <input
-                          name="password"
-                          id="new-pw"
-                          type="password"
-                          className="input-glass w-full pl-11 pr-4 py-3 rounded-xl text-white text-sm"
-                          placeholder="••••••••"
-                          required
-                        />
+                        <AppIcon name="lock" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75827b]" />
+                        <input name="password" id="new-pw" type="password" className="input-glass w-full pl-10 pr-4 py-2.5 rounded-lg text-white text-sm" placeholder="••••••••" required />
                       </div>
                     </div>
-                    <button
-                      type="submit"
-                      className="btn-emerald-gradient w-full py-3.5 rounded-xl text-background font-bold text-sm flex items-center justify-center gap-2 hover:shadow-lg transition-all"
-                    >
-                      Reset Password
-                      <span className="material-symbols-outlined text-lg">lock_reset</span>
+                    <button type="submit" className="w-full py-3 rounded-lg bg-emerald-500 text-[#052e1e] font-semibold text-sm flex items-center justify-center gap-2">
+                      Reset Password <AppIcon name="lock_reset" className="w-4 h-4" />
                     </button>
                   </form>
                 </div>
               )}
-
             </motion.div>
           </div>
         )}
       </AnimatePresence>
-
     </div>
   );
 }
