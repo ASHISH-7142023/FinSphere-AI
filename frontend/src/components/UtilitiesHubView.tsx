@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { currency } from "@/lib/utils";
+import { getStoredSession } from "@/lib/api";
 import CreditCardBillCenter from "@/components/CreditCardBillCenter";
 import BillPaymentDetail from "@/components/BillPaymentDetail";
 
@@ -21,13 +22,7 @@ interface UtilitiesHubViewProps {
 }
 
 export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExpense, expenses = [] }: UtilitiesHubViewProps) {
-  const [session] = useState(() => {
-    if (typeof window !== "undefined") {
-      const raw = localStorage.getItem("finsphere.session");
-      if (raw) return JSON.parse(raw);
-    }
-    return null;
-  });
+  const [session] = useState(() => getStoredSession());
 
   const income = session?.user?.monthlyIncome || 150000;
 
@@ -184,7 +179,7 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
         <div className="grid grid-cols-12 gap-6">
           {activeTab === "credit-card" ? (
             <div className="col-span-12">
-              <CreditCardBillCenter onAddExpense={onAddExpense} />
+              <CreditCardBillCenter onAddExpense={onAddExpense} expenses={expenses} session={session} />
             </div>
           ) : (
             <>
@@ -233,7 +228,7 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
                   </div>
                 </div>
 
-                {waterVerified && (
+                {waterVerified ? (
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -241,20 +236,40 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
                   >
                     <div>
                       <p className="text-[10px] text-on-surface-variant uppercase font-semibold">Consumer Account Name</p>
-                      <p className="text-base font-bold text-white mt-0.5">Ashish Demo Account</p>
-                      <p className="text-xs text-on-surface-variant mt-1">Delhi Jal Board Office Sector 9</p>
+                      <p className="text-base font-bold text-white mt-0.5">{user?.name ?? "FinSphere Member"}</p>
+                      <p className="text-xs text-on-surface-variant mt-1">{waterProvider} • ID: {waterConsumerId}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-on-surface-variant">Outstanding Due</p>
                       <p className="text-2xl font-bold text-primary mt-1">{currency(waterDue)}</p>
-                      <button
-                        onClick={() => openBillDetail("water", waterProvider, waterConsumerId, waterDue, "Nov 25, 2026")}
-                        className="mt-3 px-5 py-2 btn-emerald-gradient rounded-lg font-bold text-xs"
-                      >
-                        Pay Due Bill
-                      </button>
+                      {waterDue > 0 ? (
+                        <button
+                          onClick={() => openBillDetail("water", waterProvider, waterConsumerId, waterDue, "Nov 25, 2026")}
+                          className="mt-3 px-5 py-2 btn-emerald-gradient rounded-lg font-bold text-xs"
+                        >
+                          Pay Due Bill
+                        </button>
+                      ) : (
+                        <span className="mt-3 inline-block px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-bold">
+                          Paid for This Cycle
+                        </span>
+                      )}
                     </div>
                   </motion.div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-dashed border-white/10 text-xs text-on-surface-variant flex items-center justify-between gap-4">
+                    <span>Enter your Consumer Connection ID and click the lookup icon to fetch your live water bill.</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!waterConsumerId) setWaterConsumerId("100984729");
+                        setWaterVerified(true);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-bold whitespace-nowrap hover:bg-primary/20 transition-colors"
+                    >
+                      Fetch Sample Bill
+                    </button>
+                  </div>
                 )}
                 
                 {/* Consumption Trends */}
@@ -321,7 +336,7 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
                   </div>
                 </div>
 
-                {elecVerified && (
+                {elecVerified ? (
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -329,20 +344,40 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
                   >
                     <div>
                       <p className="text-[10px] text-on-surface-variant uppercase font-semibold">Consumer Account Name</p>
-                      <p className="text-base font-bold text-white mt-0.5">Ashish Demo Residence</p>
-                      <p className="text-xs text-on-surface-variant mt-1">Meter ID: MTR-98847-B</p>
+                      <p className="text-base font-bold text-white mt-0.5">{user?.name ?? "FinSphere Member"}</p>
+                      <p className="text-xs text-on-surface-variant mt-1">Meter ID: MTR-98847-B • {elecConsumerId}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-on-surface-variant">Current Bill Due</p>
                       <p className="text-2xl font-bold text-primary mt-1">{currency(elecDue)}</p>
-                      <button
-                        onClick={() => openBillDetail("electricity", elecProvider, elecConsumerId, elecDue, "Nov 15, 2026")}
-                        className="mt-3 px-5 py-2.5 btn-emerald-gradient rounded-lg font-bold text-xs"
-                      >
-                        Proceed to Pay
-                      </button>
+                      {elecDue > 0 ? (
+                        <button
+                          onClick={() => openBillDetail("electricity", elecProvider, elecConsumerId, elecDue, "Nov 15, 2026")}
+                          className="mt-3 px-5 py-2.5 btn-emerald-gradient rounded-lg font-bold text-xs"
+                        >
+                          Proceed to Pay
+                        </button>
+                      ) : (
+                        <span className="mt-3 inline-block px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-bold">
+                          Paid for This Cycle
+                        </span>
+                      )}
                     </div>
                   </motion.div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-dashed border-white/10 text-xs text-on-surface-variant flex items-center justify-between gap-4">
+                    <span>Enter your Consumer Account Number and click the lookup icon to fetch your electricity bill.</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!elecConsumerId) setElecConsumerId("556738927");
+                        setElecVerified(true);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary font-bold whitespace-nowrap hover:bg-primary/20 transition-colors"
+                    >
+                      Fetch Sample Bill
+                    </button>
+                  </div>
                 )}
                 
                 <div className="pt-4 border-t border-white/5">
@@ -433,7 +468,7 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
                   </div>
                 </div>
 
-                {mobileNumber.length >= 10 && (
+                {mobileNumber.length >= 10 ? (
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -473,6 +508,10 @@ export default function UtilitiesHubView({ initialTab = "mobile", user, onAddExp
                       ))}
                     </div>
                   </motion.div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-dashed border-white/10 text-xs text-on-surface-variant">
+                    Enter a 10-digit mobile number above to view and pay {mobileOperator} ({mobileCircle}) recharge plans.
+                  </div>
                 )}
               </div>
             )}

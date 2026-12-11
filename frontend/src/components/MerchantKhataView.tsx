@@ -42,9 +42,11 @@ export default function MerchantKhataView({ token }: { token?: string }) {
     reportText += "========================================\n\n";
 
     contacts.forEach((contact) => {
+      const parsedLastActive = Date.parse(contact.lastActive);
+      const formattedLastActive = Number.isNaN(parsedLastActive) ? contact.lastActive : new Date(parsedLastActive).toLocaleDateString();
       reportText += `Contact: ${contact.name}\n`;
       reportText += `Current Balance: ${currency(contact.amount)} (${contact.type === "get" ? "You will Get" : "You will Give"})\n`;
-      reportText += `Last Activity: ${new Date(contact.lastActive).toLocaleDateString()}\n`;
+      reportText += `Last Activity: ${formattedLastActive}\n`;
       reportText += "Entries:\n";
       
       const entries = contact.entries || [];
@@ -52,7 +54,9 @@ export default function MerchantKhataView({ token }: { token?: string }) {
         reportText += "  - No entries recorded\n";
       } else {
         entries.forEach((e) => {
-          reportText += `  - [${new Date(e.date).toLocaleDateString()}] ${e.type === "get" ? "You Got" : "You Gave"} ${currency(e.amount)} - ${e.remarks}\n`;
+          const parsedDate = Date.parse(e.date);
+          const formattedDate = Number.isNaN(parsedDate) ? e.date : new Date(parsedDate).toLocaleDateString();
+          reportText += `  - [${formattedDate}] ${e.type === "get" ? "You'll Get" : "You'll Give"} ${currency(e.amount)} - ${e.remarks}\n`;
         });
       }
       reportText += "----------------------------------------\n\n";
@@ -269,7 +273,13 @@ export default function MerchantKhataView({ token }: { token?: string }) {
                         >
                           Settle Up Balance
                         </button>
-                        <button className="px-4 py-1.5 rounded-lg border border-white/10 hover:border-primary/40 text-xs font-semibold flex items-center gap-1 transition-all">
+                        <button
+                          onClick={() => {
+                            const msg = `Hi ${contact.name}, FinSphere Khata Reminder: Current balance is ${currency(contact.amount)} (${contact.type === "get" ? "Receivable" : "Payable"}).`;
+                            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+                          }}
+                          className="px-4 py-1.5 rounded-lg border border-white/10 hover:border-primary/40 text-xs font-semibold flex items-center gap-1 transition-all"
+                        >
                           <span className="material-symbols-outlined text-[14px]">chat</span> WhatsApp
                         </button>
                       </motion.div>
@@ -278,13 +288,20 @@ export default function MerchantKhataView({ token }: { token?: string }) {
                 </div>
               );
             })}
+            {contacts.length === 0 && !loading && (
+              <div className="glass-card p-8 rounded-2xl text-center space-y-3 border border-white/5">
+                <span className="material-symbols-outlined text-3xl text-primary/60">receipt_long</span>
+                <p className="text-sm font-bold text-white">No Khata contacts yet</p>
+                <p className="text-xs text-on-surface-variant">Click &quot;Add New Contact&quot; to start tracking merchant receivables &amp; payables.</p>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Right Side: Ledger Form and Entries history */}
         <div className="col-span-12 lg:col-span-5 space-y-6">
           
-          {activeContact && (
+          {activeContact ? (
             <>
               {/* Record Entry Form */}
               <div className="glass-card p-6 rounded-2xl space-y-4 border border-white/10">
@@ -373,6 +390,10 @@ export default function MerchantKhataView({ token }: { token?: string }) {
                 </div>
               </div>
             </>
+          ) : (
+            <div className="glass-card p-8 rounded-2xl text-center border border-white/5 text-xs text-on-surface-variant">
+              Select a contact on the left (or add a new contact) to record entries and view transaction logs.
+            </div>
           )}
 
         </div>

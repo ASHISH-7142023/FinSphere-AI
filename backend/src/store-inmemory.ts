@@ -2,8 +2,13 @@ import bcrypt from "bcryptjs";
 import { nanoid } from "nanoid";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import type { Budget, CreditProfile, Expense, Goal, Investment, User, KhataContact, KhataEntry } from "./shared/index.js";
 import type { IStore, StoredUser } from "./store.interface.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DEFAULT_DB_PATH = path.resolve(__dirname, "../inmemory_db.json");
 
 export function makeId(prefix: string) {
   return `${prefix}_${nanoid(10)}`;
@@ -18,9 +23,11 @@ export class InMemoryStore implements IStore {
   private creditProfiles: CreditProfile[] = [];
   private khataContacts: KhataContact[] = [];
   private khataEntries: KhataEntry[] = [];
-  private dbPath = path.resolve(process.cwd(), "inmemory_db.json");
+  private dbPath = DEFAULT_DB_PATH;
+  private persist: boolean;
 
-  constructor() {
+  constructor(options?: { persist?: boolean }) {
+    this.persist = options?.persist ?? !process.env.VITEST;
     this.load();
   }
 
@@ -61,6 +68,7 @@ export class InMemoryStore implements IStore {
   }
 
   private save() {
+    if (!this.persist) return;
     try {
       const data = {
         users: this.users,
@@ -144,6 +152,14 @@ export class InMemoryStore implements IStore {
   }
 
   async createBudget(budget: Omit<Budget, "id">): Promise<Budget> {
+    const existing = this.budgets.find(
+      (b) => b.userId === budget.userId && b.category === budget.category && b.month === budget.month
+    );
+    if (existing) {
+      existing.limitAmount = budget.limitAmount;
+      this.save();
+      return existing;
+    }
     const newBudget: Budget = {
       id: makeId("bud"),
       ...budget

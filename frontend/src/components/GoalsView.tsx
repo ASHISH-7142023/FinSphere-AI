@@ -8,15 +8,20 @@ import type { Goal } from "@/shared";
 interface GoalsViewProps {
   goals: Goal[];
   onOpenAddModal: () => void;
+  onUpdateGoal?: (id: string, data: Omit<Goal, "id" | "userId">) => Promise<void>;
+  onDeleteGoal?: (id: string) => Promise<void>;
 }
 
-export default function GoalsView({ goals, onOpenAddModal }: GoalsViewProps) {
+export default function GoalsView({ goals, onOpenAddModal, onUpdateGoal, onDeleteGoal }: GoalsViewProps) {
   const [poolAmount, setPoolAmount] = useState(124000);
   const [teslaAmount, setTeslaAmount] = useState(88800);
   const [roundupsAmount, setRoundupsAmount] = useState(4210.88);
   const [activeDeadlineDays, setActiveDeadlineDays] = useState(142);
   const [showContribute, setShowContribute] = useState(false);
   const [contribAmount, setContribAmount] = useState("5000");
+  const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
+  const [goalAddAmount, setGoalAddAmount] = useState("5000");
+  const [busyGoal, setBusyGoal] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
 
   const teslaRatio = Math.round((teslaAmount / 120000) * 100);
@@ -38,6 +43,40 @@ export default function GoalsView({ goals, onOpenAddModal }: GoalsViewProps) {
     setShowContribute(false);
     setToastMsg(`Successfully contributed ${currency(amt)} to the Europe 2025 Tour pool!`);
     setTimeout(() => setToastMsg(""), 4000);
+  };
+
+  const handleGoalContribute = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedGoal || !onUpdateGoal) return;
+    const amt = Number(goalAddAmount);
+    if (isNaN(amt) || amt <= 0) return;
+    setBusyGoal(true);
+    try {
+      await onUpdateGoal(selectedGoal.id, {
+        title: selectedGoal.title,
+        targetAmount: selectedGoal.targetAmount,
+        currentAmount: selectedGoal.currentAmount + amt,
+        targetDate: selectedGoal.targetDate,
+      });
+      setToastMsg(`Added ${currency(amt)} to "${selectedGoal.title}"!`);
+      setTimeout(() => setToastMsg(""), 3500);
+      setSelectedGoal(null);
+    } finally {
+      setBusyGoal(false);
+    }
+  };
+
+  const handleGoalDelete = async (goal: Goal) => {
+    if (!onDeleteGoal) return;
+    setBusyGoal(true);
+    try {
+      await onDeleteGoal(goal.id);
+      setToastMsg(`Removed goal "${goal.title}".`);
+      setTimeout(() => setToastMsg(""), 3500);
+      setSelectedGoal(null);
+    } finally {
+      setBusyGoal(false);
+    }
   };
 
   const totalSaved = goals.reduce((acc, g) => acc + g.currentAmount, 0) + poolAmount + teslaAmount;
@@ -159,16 +198,12 @@ export default function GoalsView({ goals, onOpenAddModal }: GoalsViewProps) {
             </div>
 
             <div className="flex -space-x-2.5 items-center">
-              <img
-                className="w-8 h-8 rounded-full border-2 border-surface-container object-cover"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBW_nQIbXonIgFzCCha9OQXIFEosN9lrVsf2lWzyth83-f4GdogpUA4ThGizsxKltiQQi29RqDq1n4p_HSV9-IJsH7ARnSZ2SCjwCIm9EhrjW_k2R9phl_pUgcHq5Dsiva0RhQ0OB3vw0lddkaGOS_elPbl4ZsTvqN4SIP86_jT3GIQP5JaJXLB2C4qohY1YYudjqaKPUz6B8bEQNSxBNbxtWO7dmeTj6Rnrrf9uurcey2Ll-C1HOXBiRlwjbLWlcr9keDw-A-AcsZ4"
-                alt="user"
-              />
-              <img
-                className="w-8 h-8 rounded-full border-2 border-surface-container object-cover"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBm28xvoYwSEMBeJE_Cn0yEEYNcCOUUdMTFPYBqdBncJjbJwuPH6jSkF1zXEB_6WdEczUo78hT6g7Zg0YtHsLIAlbRQNCY8U7hmt2brbgWexKbXV9umJLnVeFxNsIVhJOZlkAV5HW34jOHFNwoqkuuzQTdLE1pwCh2lsdOqP-HxAEzlu3w1I7GmLqCtHKzixMihDjZnHIlALE1g4aJbRPixI8Xe7d5wLypSEzz6A3Z-BlA7zC0jYvBQDeLStkJkjxONBhydunFlbIvR"
-                alt="user"
-              />
+              <div className="w-8 h-8 rounded-full border-2 border-surface-container bg-primary/20 text-primary flex items-center justify-center text-[10px] font-bold">
+                AS
+              </div>
+              <div className="w-8 h-8 rounded-full border-2 border-surface-container bg-tertiary/20 text-tertiary flex items-center justify-center text-[10px] font-bold">
+                MK
+              </div>
               <div className="w-8 h-8 rounded-full border-2 border-surface-container bg-surface-container-highest flex items-center justify-center text-[10px] text-on-surface-variant font-bold">
                 +2
               </div>
@@ -202,8 +237,15 @@ export default function GoalsView({ goals, onOpenAddModal }: GoalsViewProps) {
                   <div className="p-2.5 bg-tertiary/10 rounded-xl border border-tertiary/20">
                     <span className="material-symbols-outlined text-tertiary text-lg">security</span>
                   </div>
-                  <button className="p-1 hover:bg-white/5 rounded">
-                    <span className="material-symbols-outlined text-on-surface-variant">more_horiz</span>
+                  <button
+                    onClick={() => {
+                      setGoalAddAmount("5000");
+                      setSelectedGoal(g);
+                    }}
+                    title="Manage Goal"
+                    className="p-1 hover:bg-white/5 rounded text-on-surface-variant hover:text-white transition-colors"
+                  >
+                    <span className="material-symbols-outlined">more_horiz</span>
                   </button>
                 </div>
                 <h4 className="font-headline-md text-base font-bold mb-1 text-white">{g.title}</h4>
@@ -290,6 +332,55 @@ export default function GoalsView({ goals, onOpenAddModal }: GoalsViewProps) {
                   className="flex-1 py-2.5 btn-emerald-gradient text-xs font-bold text-on-primary rounded-xl"
                 >
                   Contribute
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Manage Individual Goal Modal */}
+      {selectedGoal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
+          <div className="glass-panel w-full max-w-sm rounded-3xl p-6 border border-white/10 conic-border text-left space-y-4">
+            <div className="flex justify-between items-center">
+              <h3 className="font-headline-md text-lg text-white font-bold">{selectedGoal.title}</h3>
+              <button onClick={() => setSelectedGoal(null)} className="text-on-surface-variant hover:text-white">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <p className="text-xs text-on-surface-variant">
+              Saved {currency(selectedGoal.currentAmount)} of {currency(selectedGoal.targetAmount)}
+            </p>
+            <form onSubmit={handleGoalContribute} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-on-surface-variant mb-2">Add Savings Amount (₹)</label>
+                <input
+                  type="number"
+                  value={goalAddAmount}
+                  onChange={(e) => setGoalAddAmount(e.target.value)}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-1 focus:ring-primary/45 outline-none"
+                  min="1"
+                  required
+                />
+              </div>
+              <div className="flex gap-3">
+                {onDeleteGoal && (
+                  <button
+                    type="button"
+                    disabled={busyGoal}
+                    onClick={() => handleGoalDelete(selectedGoal)}
+                    className="px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs font-bold text-red-400 hover:bg-red-500/20"
+                  >
+                    Delete
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={busyGoal}
+                  className="flex-1 py-2.5 btn-emerald-gradient text-xs font-bold text-on-primary rounded-xl"
+                >
+                  {busyGoal ? "Saving..." : "Add Contribution"}
                 </button>
               </div>
             </form>

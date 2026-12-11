@@ -31,11 +31,12 @@ export default function BillPaymentDetail({
   if (!isOpen) return null;
 
   // Calculate detailed items
-  const baseUsage = Math.round(dueAmount * 0.9);
-  const serviceFee = 12.50;
-  const latePenalty = dueAmount > 3000 ? 50.00 : 5.00;
-  const cashback = -Math.round(dueAmount * 0.05 * 100) / 100;
-  const totalPayable = baseUsage + serviceFee + latePenalty + cashback;
+  const safeDue = Math.max(0, dueAmount);
+  const baseUsage = Math.round(safeDue * 0.9);
+  const serviceFee = safeDue > 0 ? 12.50 : 0;
+  const latePenalty = safeDue > 3000 ? 50.00 : safeDue > 0 ? 5.00 : 0;
+  const cashback = safeDue > 0 ? -Math.round(safeDue * 0.05 * 100) / 100 : 0;
+  const totalPayable = Math.max(0, Math.round((baseUsage + serviceFee + latePenalty + cashback) * 100) / 100);
 
   const handlePay = () => {
     setIsPaying(true);

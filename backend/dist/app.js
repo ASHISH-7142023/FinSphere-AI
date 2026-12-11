@@ -124,6 +124,29 @@ FinSphere AI Security & Systems Team
         }
         return res.json({ token: signToken(user.id), user: safeUser });
     });
+    app.post("/api/auth/oauth", async (req, res) => {
+        const oauthSchema = z.object({
+            name: z.string().min(1),
+            email: z.email()
+        });
+        const parsed = oauthSchema.safeParse(req.body);
+        if (!parsed.success)
+            return res.status(400).json({ message: "Invalid OAuth data" });
+        let user = await store.getUserByEmail(parsed.data.email);
+        if (!user) {
+            const hashedPassword = await bcrypt.hash("OAuthVerified@123", 10);
+            user = await store.createUser({
+                id: makeId("user"),
+                name: parsed.data.name,
+                email: parsed.data.email,
+                monthlyIncome: 150000,
+                passwordHash: hashedPassword
+            });
+        }
+        const { passwordHash: _passwordHash, ...baseUser } = user;
+        const safeUser = { ...baseUser, ...generateUpiDetails(user) };
+        return res.json({ token: signToken(user.id), user: safeUser });
+    });
     const activeOtps = new Map();
     const resetTokens = new Map();
     app.post("/api/auth/forgot-password", async (req, res) => {
@@ -246,6 +269,22 @@ FinSphere AI Security & Systems Team
         }));
         const portfolioValue = investments.reduce((sum, item) => sum + item.currentValue, 0);
         const invested = investments.reduce((sum, item) => sum + item.investedAmount, 0);
+        const now = new Date();
+        const monthlyTrend = [2, 1, 0].map((offset) => {
+            const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+            const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+            const label = d.toLocaleString("en-US", { month: "short" });
+            const monthSum = expenses
+                .filter((e) => e.date.startsWith(monthKey))
+                .reduce((sum, e) => sum + e.amount, 0);
+            const exp = offset === 0 ? (monthSum || totalExpenses) : monthSum;
+            return {
+                month: label,
+                income: user.monthlyIncome,
+                expenses: exp,
+                savings: user.monthlyIncome - exp
+            };
+        });
         res.json({
             totalIncome: user.monthlyIncome,
             totalExpenses,
@@ -257,11 +296,7 @@ FinSphere AI Security & Systems Team
             portfolioProfitLoss: portfolioValue - invested,
             recentTransactions: expenses.slice(-5).reverse(),
             categoryBreakdown,
-            monthlyTrend: [
-                { month: "Apr", income: user.monthlyIncome, expenses: 47200, savings: user.monthlyIncome - 47200 },
-                { month: "May", income: user.monthlyIncome, expenses: 39800, savings: user.monthlyIncome - 39800 },
-                { month: "Jun", income: user.monthlyIncome, expenses: totalExpenses, savings: user.monthlyIncome - totalExpenses }
-            ]
+            monthlyTrend
         });
     });
     app.route("/api/expenses")
@@ -305,7 +340,7 @@ Warm regards,
 FinSphere AI Transactions Team
 ================================================================================
 \n`;
-            const logPath = path.resolve(process.cwd(), "../sent_emails.log");
+            const logPath = EMAIL_LOG_PATH;
             fs.appendFileSync(logPath, emailTemplate, "utf8");
         }
         catch (err) {
@@ -421,6 +456,13 @@ FinSphere AI Transactions Team
             return res.status(404).json({ message: "Not found" });
         res.status(204).send();
     });
+    app.get("/api/credit-profile", requireAuth, async (_req, res) => {
+        const existing = await store.getCreditProfile(res.locals.user.id);
+        const profileData = existing
+            ? { utilization: existing.utilization, paymentHistory: existing.paymentHistory, creditAge: existing.creditAge }
+            : { utilization: 24, paymentHistory: 98, creditAge: 6 };
+        res.json({ profile: existing, ...profileData, ...simulateCreditScore(profileData) });
+    });
     app.post("/api/credit-profile/simulate", requireAuth, async (req, res) => {
         const parsed = creditProfileSchema.safeParse(req.body);
         if (!parsed.success)
@@ -447,7 +489,7 @@ FinSphere AI Transactions Team
             return groups;
         }, {});
         res.json({
-            month: "2026-06",
+            month: new Date().toISOString().slice(0, 7),
             totalIncome: user.monthlyIncome,
             totalExpenses: expenses.reduce((sum, item) => sum + item.amount, 0),
             categoryAnalysis: Object.entries(byCategory).map(([category, rows]) => ({
@@ -498,6 +540,10 @@ FinSphere AI Transactions Team
         const parsed = khataEntrySchema.safeParse(req.body);
         if (!parsed.success)
             return res.status(400).json({ message: "Invalid entry data", issues: parsed.error.issues });
+        const userContacts = await store.getKhataContacts(res.locals.user.id);
+        if (!userContacts.some((c) => c.id === contactId)) {
+            return res.status(404).json({ message: "Contact not found" });
+        }
         try {
             const entry = await store.createKhataEntry(contactId, parsed.data);
             return res.status(201).json({ entry });
@@ -514,6 +560,196 @@ FinSphere AI Transactions Team
         if (!success)
             return res.status(404).json({ message: "Contact not found" });
         return res.json({ success: true });
+    });
+    app.post("/api/advisor/chat", requireAuth, async (req, res) => {
+        const user = res.locals.user;
+        const [expenses, budgets, goals, investments, creditProfile] = await Promise.all([
+            store.getExpenses(user.id),
+            store.getBudgets(user.id),
+            store.getGoals(user.id),
+            store.getInvestments(user.id),
+            store.getCreditProfile(user.id)
+        ]);
+        const lowerQuery = (req.body.messages?.[req.body.messages.length - 1]?.text ?? "").toLowerCase();
+        let text = "";
+        let insight = null;
+        let action = null;
+        let useGemini = false;
+        if (process.env.GEMINI_API_KEY) {
+            try {
+                const prompt = `You are the FinSphere AI Strategist, an institutional-grade financial advisor.
+Analyze the user's financial profile:
+- Name: ${user.name}
+- Monthly Income: INR ${user.monthlyIncome}
+- Expenses: ${JSON.stringify(expenses.map(e => ({ amount: e.amount, category: e.category, description: e.description })))}
+- Budgets: ${JSON.stringify(budgets.map(b => ({ category: b.category, limitAmount: b.limitAmount })))}
+- Goals: ${JSON.stringify(goals.map(g => ({ title: g.title, targetAmount: g.targetAmount, currentAmount: g.currentAmount, targetDate: g.targetDate })))}
+- Investments: ${JSON.stringify(investments.map(i => ({ name: i.name, assetType: i.assetType, investedAmount: i.investedAmount, currentValue: i.currentValue })))}
+
+User Message: "${req.body.messages?.[req.body.messages.length - 1]?.text ?? ''}"
+
+You must respond in valid JSON format only, matching this structure:
+{
+  "text": "Detailed advice in markdown format. Be specific, actionable, and refer to the user's actual numbers.",
+  "insight": {
+    "label": "e.g., Risk Index",
+    "value": "e.g., Balanced",
+    "title": "e.g., Volatility Rating",
+    "subtitle": "e.g., Optimized allocation"
+  },
+  "action": {
+    "type": "SHIFT_BUDGET" | "ADD_EXPENSE" | "MUTUAL_FUND_REBALANCE" | "CREATE_GOAL",
+    "payload": { ... }
+  }
+}
+
+Include the "insight" and "action" fields only if you are recommending a specific financial adjustment that can be automated (e.g. updating a budget limit, logging a saving offset expense, rebalancing a fund, or modifying a goal). Do not add any backticks or formatting outside the JSON output.`;
+                const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
+                const geminiRes = await fetch(geminiUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+                if (geminiRes.ok) {
+                    const data = await geminiRes.json();
+                    const contentText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (contentText) {
+                        const parsed = JSON.parse(contentText);
+                        text = parsed.text;
+                        insight = parsed.insight;
+                        action = parsed.action;
+                        useGemini = true;
+                    }
+                }
+            }
+            catch (err) {
+                console.error("Gemini API call failed, falling back to local engine:", err);
+            }
+        }
+        if (!useGemini) {
+            if (lowerQuery.includes("portfolio") || lowerQuery.includes("stock") || lowerQuery.includes("invest") || lowerQuery.includes("rebalance")) {
+                const totalInvested = investments.reduce((sum, i) => sum + Number(i.investedAmount), 0);
+                const totalCurrent = investments.reduce((sum, i) => sum + Number(i.currentValue), 0);
+                const profitLoss = totalCurrent - totalInvested;
+                text = `I have analyzed your investments. You currently have a total portfolio value of ₹${totalCurrent.toLocaleString()} (Invested: ₹${totalInvested.toLocaleString()}, P&L: ₹${profitLoss >= 0 ? "+" : ""}${profitLoss.toLocaleString()}).\n\nYour equity concentration stands high. To hedge against index volatility, I recommend shifting ₹10,000 into dynamic debt allocation or a capital protection fund.`;
+                insight = {
+                    label: "Rebalance Recommendation",
+                    value: "Shift ₹10k",
+                    title: "Debt Buffer",
+                    subtitle: "Protect capital"
+                };
+                action = {
+                    type: "MUTUAL_FUND_REBALANCE",
+                    payload: {
+                        shiftAmount: 10000,
+                        fromAsset: "Equity",
+                        toAsset: "Debt"
+                    }
+                };
+            }
+            else if (lowerQuery.includes("goal") || lowerQuery.includes("emergency")) {
+                const emergencyGoal = goals.find(g => g.title.toLowerCase().includes("emergency"));
+                if (emergencyGoal) {
+                    const remaining = Number(emergencyGoal.targetAmount) - Number(emergencyGoal.currentAmount);
+                    text = `Your Emergency Fund goal has ₹${remaining.toLocaleString()} remaining. Shifting ₹4,000 from your regular account to this goal will reduce your target deadline by 2 full months.`;
+                    insight = {
+                        label: "Goal Tracker",
+                        value: "-2 Months",
+                        title: "Target Date",
+                        subtitle: "Estimated: Nov 2026"
+                    };
+                    action = {
+                        type: "CREATE_GOAL",
+                        payload: {
+                            title: "Emergency Fund Topup",
+                            targetAmount: Number(emergencyGoal.targetAmount),
+                            currentAmount: Number(emergencyGoal.currentAmount) + 4000,
+                            targetDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
+                        }
+                    };
+                }
+                else {
+                    text = `I recommend creating a dedicated Emergency Fund goal of ₹50,000 to cover 3 months of essential expenses based on your current spending patterns.`;
+                    insight = {
+                        label: "Goal Setting",
+                        value: "₹50,000",
+                        title: "New Emergency Goal",
+                        subtitle: "3-Month Buffer"
+                    };
+                    action = {
+                        type: "CREATE_GOAL",
+                        payload: {
+                            title: "Emergency Fund",
+                            targetAmount: 50000,
+                            currentAmount: 5000,
+                            targetDate: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
+                        }
+                    };
+                }
+            }
+            else if (lowerQuery.includes("tax") || lowerQuery.includes("harvest")) {
+                text = `Based on your monthly income of ₹${Number(user.monthlyIncome).toLocaleString()}, we can optimize your tax liability by leveraging tax-loss harvesting and ELSS investments. By booking carry-forward capital losses, we can immediately offset ₹8,200 in short-term gains, resulting in an immediate direct saving of ₹2,460.`;
+                insight = {
+                    label: "Potential Saving",
+                    value: "₹2,460",
+                    title: "Direct Tax Saving",
+                    subtitle: "FY2026 Strategy"
+                };
+                action = {
+                    type: "ADD_EXPENSE",
+                    payload: {
+                        amount: 2460,
+                        category: "Bills",
+                        description: "Tax Harvest Offset Claim"
+                    }
+                };
+            }
+            else if (lowerQuery.includes("budget") || lowerQuery.includes("expense") || lowerQuery.includes("spend") || lowerQuery.includes("save")) {
+                const totalSpent = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+                const entertainmentBudget = budgets.find(b => b.category === "Entertainment");
+                const entLimit = entertainmentBudget ? Number(entertainmentBudget.limitAmount) : 10000;
+                text = `Your overall budget health is in good shape. Your total expenses are ₹${totalSpent.toLocaleString()} against a monthly income of ₹${Number(user.monthlyIncome).toLocaleString()}. However, setting a more restrictive limit for Entertainment can save you an extra ₹2,500 monthly.`;
+                insight = {
+                    label: "Optimization",
+                    value: "+₹2,500",
+                    title: "Budget Adjustment",
+                    subtitle: "Increase savings rate"
+                };
+                action = {
+                    type: "SHIFT_BUDGET",
+                    payload: {
+                        category: "Entertainment",
+                        limitAmount: Math.max(2000, entLimit - 2500)
+                    }
+                };
+            }
+            else {
+                const healthScore = creditProfile
+                    ? simulateCreditScore({
+                        utilization: Number(creditProfile.utilization),
+                        paymentHistory: Number(creditProfile.paymentHistory),
+                        creditAge: Number(creditProfile.creditAge)
+                    }).estimatedScore
+                    : 720;
+                text = `Hello ${user.name}! I am your FinSphere AI Strategist. Currently, your monthly income is ₹${Number(user.monthlyIncome).toLocaleString()} and your credit health is estimated at a FICO score of ${Math.round(healthScore)}.\n\nTo optimize your capital layout, you can ask me to:\n1. Analyze my portfolio risk\n2. Optimize my tax-loss harvesting\n3. Set savings budget strategy\n4. Setup detailed growth forecasts`;
+                insight = {
+                    label: "FICO Estimate",
+                    value: `${Math.round(healthScore)}`,
+                    title: "Credit Standing",
+                    subtitle: "Good health"
+                };
+            }
+        }
+        return res.json({
+            message: {
+                text,
+                insight,
+                action
+            }
+        });
     });
     return app;
 }

@@ -170,7 +170,7 @@ export default function AIEngine() {
               <div className="flex flex-col gap-1">
                 <span className="text-on-surface-variant font-medium text-xs">Tax-Loss Harvesting</span>
                 <div className="flex items-center gap-2 mt-1 text-primary">
-                  <span className="text-xl font-bold font-mono">+${harvesterSaving.toLocaleString()}</span>
+                  <span className="text-xl font-bold font-mono">+₹{harvesterSaving.toLocaleString()}</span>
                   <span className="material-symbols-outlined text-lg">auto_graph</span>
                 </div>
                 <div className="w-full bg-white/5 h-1.5 mt-3 rounded-full overflow-hidden">

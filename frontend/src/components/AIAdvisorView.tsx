@@ -153,10 +153,10 @@ export default function AIAdvisorView({ session, onRefreshData }: { session?: an
         const listData = await listRes.json();
         const investments = listData?.investments || [];
         
-        const equityInv = investments.find((i: any) => i.assetType === "MutualFund" || i.name.toLowerCase().includes("equity"));
+        const equityInv = investments.find((i: any) => i.assetType === "Mutual Fund" || i.assetType === "MutualFund" || i.name.toLowerCase().includes("equity"));
         if (equityInv) {
           const newCurrentValue = Math.max(0, Number(equityInv.currentValue) - 10000);
-          const newInvestedAmount = Math.max(0, Number(equityInv.investedAmount) - 10000);
+          const newInvestedAmount = Math.max(1, Number(equityInv.investedAmount) - 10000);
           await fetch(`${apiBase}/investments/${equityInv.id}`, {
             method: "PUT",
             headers: {
@@ -164,7 +164,7 @@ export default function AIAdvisorView({ session, onRefreshData }: { session?: an
               "Authorization": `Bearer ${session.token}`
             },
             body: JSON.stringify({
-              assetType: equityInv.assetType,
+              assetType: equityInv.assetType === "MutualFund" ? "Mutual Fund" : equityInv.assetType,
               name: equityInv.name,
               investedAmount: newInvestedAmount,
               currentValue: newCurrentValue

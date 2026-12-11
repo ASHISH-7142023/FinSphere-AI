@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import type { Expense } from "@/shared";
+import { getStoredSession } from "@/lib/api";
 
 export default function CreditCardBillCenter({
   session: propSession,
@@ -13,14 +14,7 @@ export default function CreditCardBillCenter({
   onAddExpense?: (amount: number, category: string, description: string) => Promise<void>;
   expenses?: Expense[];
 }) {
-  const [session] = useState(() => {
-    if (propSession) return propSession;
-    if (typeof window !== "undefined") {
-      const raw = localStorage.getItem("finsphere.session");
-      if (raw) return JSON.parse(raw);
-    }
-    return null;
-  });
+  const [session] = useState(() => propSession ?? getStoredSession());
 
   const income = session?.user?.monthlyIncome || 150000;
   const [activeCardIndex, setActiveCardIndex] = useState(0);

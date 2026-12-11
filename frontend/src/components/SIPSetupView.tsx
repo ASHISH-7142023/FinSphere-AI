@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { currency } from "@/lib/utils";
+import type { InvestmentType } from "@/shared";
 
 interface Fund {
   id: string;
@@ -14,7 +15,7 @@ interface Fund {
   logo: string;
 }
 
-export default function SIPSetupView({ onAddInvestment }: { onAddInvestment?: (name: string, assetType: "Stock" | "MutualFund" | "SIP" | "Gold" | "Crypto" | "Other", amount: number) => Promise<void> }) {
+export default function SIPSetupView({ onAddInvestment }: { onAddInvestment?: (name: string, assetType: InvestmentType, amount: number) => Promise<void> }) {
   const [funds, setFunds] = useState<Fund[]>([
     {
       id: "1",
@@ -23,7 +24,7 @@ export default function SIPSetupView({ onAddInvestment }: { onAddInvestment?: (n
       risk: "Very High Risk",
       returns: "18.4% p.a.",
       selected: true,
-      logo: "https://lh3.googleusercontent.com/aida-public/AB6AXuAq133TIML9RiccYohLlxMY28sqWW4HA1Jb6zdRJaNvY8-31QPLFEJoMkA7t4SKAsoy9tPRwrV2vmxG6wtHSVqeUdXMotL56hJQJaoUfECcOr0A4XeB1oeuYQ5vfoKivFZXsFAoJXnJM_ZNvWyBaUWMW_0GRtoAS7PSpan9pZr6-5MmRMqTxsQcBTDSuuN9skkeng31koZ4JCZKvSeui04q6ECmu9j3orTMBGq5uguD57GlKJ8WEKZ9yegzzpF5IUISAs_f4L4rvWmL",
+      logo: "/aplogfi.png",
     },
     {
       id: "2",
@@ -32,18 +33,25 @@ export default function SIPSetupView({ onAddInvestment }: { onAddInvestment?: (n
       risk: "Sectoral / Technology",
       returns: "21.2% p.a.",
       selected: false,
-      logo: "https://lh3.googleusercontent.com/aida-public/AB6AXuCflWazHKfj6F2P0l0Ai5FeNxKFuE0-gsfsaqL5SNt0oCy7Z9cOqnKnUbesNBZzmqj1SSoY1Q5wACeyMRmI_C0gFl3viRJGHnPXVTC_XMtHCVeTjaKI1EEjOgPiVMw5rY2B0FBC5aF2ZZ88J22Z4EXEdjwIejloKQdyxkaRj-YTopHH4V-DQHGeNmJY_tt14BxeVqriCfck3uLwdTLOyxIK7zU5CqwPdLY2oq4yRYVh-NAhl_gKmLGJBEE_h5ISxognS5GnDr5vx_ik",
+      logo: "/aplogfi.png",
     },
     {
-
-      id: "2",
-      name: "Techno-Focus Direct Plan",
-      category: "Equity",
-      risk: "Sectoral / Technology",
-      returns: "21.2% p.a.",
+      id: "3",
+      name: "Axis Nifty 50 Index Fund",
+      category: "Index",
+      risk: "Moderate Risk",
+      returns: "14.8% p.a.",
       selected: false,
-      logo: "https://lh3.googleusercontent.com/aida-public/AB6AXuCflWazHKfj6F2P0l0Ai5FeNxKFuE0-gsfsaqL5SNt0oCy7Z9cOqnKnUbesNBZzmqj1SSoY1Q5wACeyMRmI_C0gFl3viRJGHnPXVTC_XMtHCVeTjaKI1EEjOgPiVMw5rY2B0FBC5aF2ZZ88J22Z4EXEdjwIejloKQdyxkaRj-YTopHH4V-DQHGeNmJY_tt14BxeVqriCfck3uLwdTLOyxIK7zU5CqwPdLY2oq4yRYVh-NAhl_gKmLGJBEE_h5ISxognS5GnDr5vx_ik",
-
+      logo: "/aplogfi.png",
+    },
+    {
+      id: "4",
+      name: "Parag Parikh Flexi Cap Fund",
+      category: "Flexi Cap",
+      risk: "High Risk",
+      returns: "19.5% p.a.",
+      selected: false,
+      logo: "/aplogfi.png",
     }
   ]);
 
@@ -56,13 +64,16 @@ export default function SIPSetupView({ onAddInvestment }: { onAddInvestment?: (n
   const activeFund = funds.find((f) => f.selected) || funds[0]!;
 
   // Calculate SIP compound returns: M = P * [ ( (1 + i)^n - 1 ) / i ] * (1 + i)
+  const safeMonthly = Math.max(0, monthlyAmount);
   const monthlyRate = expectedReturn / 12 / 100;
   const totalMonths = years * 12;
-  const investedAmount = monthlyAmount * totalMonths;
-  const finalValue = Math.round(
-    monthlyAmount * ((Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate) * (1 + monthlyRate)
-  );
+  const investedAmount = safeMonthly * totalMonths;
+  const finalValue = safeMonthly > 0
+    ? Math.round(safeMonthly * ((Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate) * (1 + monthlyRate))
+    : 0;
   const estimatedReturns = Math.max(0, finalValue - investedAmount);
+  const investedPct = finalValue > 0 ? Math.round((investedAmount / finalValue) * 100) : 100;
+  const gainPct = finalValue > 0 ? Math.max(0, 100 - investedPct) : 0;
 
   const handleSelectFund = (id: string) => {
     setFunds((prev) =>
@@ -80,10 +91,14 @@ export default function SIPSetupView({ onAddInvestment }: { onAddInvestment?: (n
   const [saving, setSaving] = useState(false);
 
   const handleCreateSIP = async () => {
+    if (safeMonthly <= 0) {
+      alert("Please enter a valid monthly investment amount greater than ₹0.");
+      return;
+    }
     if (onAddInvestment) {
       setSaving(true);
       try {
-        await onAddInvestment(activeFund.name, "SIP", monthlyAmount);
+        await onAddInvestment(activeFund.name, "SIP", safeMonthly);
         setIsSetupSuccess(true);
       } catch (err) {
         alert(err instanceof Error ? err.message : "Failed to setup SIP");
@@ -296,18 +311,18 @@ export default function SIPSetupView({ onAddInvestment }: { onAddInvestment?: (n
                 <div className="w-full h-5 bg-white/5 rounded-full overflow-hidden flex">
                   <div
                     className="bg-white/20 h-full"
-                    style={{ width: `${(investedAmount / finalValue) * 100}%` }}
+                    style={{ width: `${investedPct}%` }}
                     title="Invested"
                   ></div>
                   <div
                     className="bg-primary h-full shadow-[0_0_10px_rgba(66,229,176,0.4)]"
-                    style={{ width: `${(estimatedReturns / finalValue) * 100}%` }}
+                    style={{ width: `${gainPct}%` }}
                     title="Returns"
                   ></div>
                 </div>
                 <div className="flex justify-between text-[9px] text-on-surface-variant font-medium">
-                  <span>Invested ({Math.round((investedAmount / finalValue) * 100)}%)</span>
-                  <span>Gain ({Math.round((estimatedReturns / finalValue) * 100)}%)</span>
+                  <span>Invested ({investedPct}%)</span>
+                  <span>Gain ({gainPct}%)</span>
                 </div>
               </div>
 

@@ -17,10 +17,16 @@ interface RewardItem {
 
 export default function RewardsOffersView() {
   const [fscCoins, setFscCoins] = useState(84320);
-  const [claimedCashback, setClaimedCashback] = useState(1248.5);
+  const [claimedCashback, setClaimedCashback] = useState(99880);
   const [referrals] = useState(3);
   const [copied, setCopied] = useState(false);
   const [showRedeemModal, setShowRedeemModal] = useState<RewardItem | null>(null);
+  const [toastMsg, setToastMsg] = useState("");
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(""), 3500);
+  };
 
   const [rewards, setRewards] = useState<RewardItem[]>([
     {
@@ -105,8 +111,12 @@ export default function RewardsOffersView() {
   };
 
   const handleExecuteOptimization = () => {
+    if (fscCoins < 10000) {
+      showToast("At least 10,000 FSC is required for auto-rebalance.");
+      return;
+    }
     setFscCoins((prev) => Math.max(0, prev - 10000));
-    setClaimedCashback((prev) => prev + 450);
+    setClaimedCashback((prev) => prev + 37000);
     setActivities((prev) => [
       {
         title: "AI Optimization Sweep",
@@ -118,6 +128,7 @@ export default function RewardsOffersView() {
       },
       ...prev,
     ]);
+    showToast("FSC Auto-Rebalance executed: +₹37,000 added to cashback balance!");
   };
 
   return (
@@ -131,7 +142,7 @@ export default function RewardsOffersView() {
         </div>
         <div className="text-right">
           <p className="text-xs text-on-surface-variant uppercase tracking-wider font-semibold">Available Cashback Balance</p>
-          <h3 className="font-headline-md text-3xl font-extrabold text-primary mt-1">${claimedCashback.toFixed(2)}</h3>
+          <h3 className="font-headline-md text-3xl font-extrabold text-primary mt-1">₹{claimedCashback.toLocaleString()}</h3>
         </div>
       </div>
 
@@ -159,17 +170,17 @@ export default function RewardsOffersView() {
           <div className="flex gap-4">
             <button onClick={() => {
               if (fscCoins < 10000) {
-                alert("Redemption requires at least 10,000 FSC!");
+                showToast("Redemption requires at least 10,000 FSC!");
                 return;
               }
               setFscCoins(prev => prev - 10000);
-              setClaimedCashback(prev => prev + 100);
-              alert("FSC Coin Redemption Successful! Converted 10,000 FSC to ₹8,000.00 Cashback balance credit.");
+              setClaimedCashback(prev => prev + 8000);
+              showToast("Converted 10,000 FSC to ₹8,000.00 Cashback balance credit!");
             }} className="px-5 py-2.5 bg-primary text-background font-bold text-xs rounded-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 shadow-lg shadow-primary/10">
               <span className="material-symbols-outlined text-sm font-bold">redeem</span>
               Redeem for Assets
             </button>
-            <button onClick={() => alert("FSC Valuation Trend: Coins valuation has increased by +12.4% this quarter, backed by partner sponsorship liquidity.")} className="px-5 py-2.5 border border-white/10 hover:bg-white/5 text-on-surface font-semibold text-xs rounded-xl transition-all">
+            <button onClick={() => showToast("FSC valuation increased +12.4% this quarter via partner liquidity.")} className="px-5 py-2.5 border border-white/10 hover:bg-white/5 text-on-surface font-semibold text-xs rounded-xl transition-all">
               View Valuation Trends
             </button>
           </div>
@@ -357,6 +368,11 @@ export default function RewardsOffersView() {
         </div>
       )}
 
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-[120] glass-card border border-primary/30 px-5 py-3 rounded-xl text-xs font-semibold text-primary shadow-2xl">
+          {toastMsg}
+        </div>
+      )}
     </div>
   );
 }

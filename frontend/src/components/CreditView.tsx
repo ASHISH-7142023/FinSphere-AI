@@ -1,22 +1,18 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { apiRequest } from "@/lib/api";
-import type { Expense } from "@/shared";
+import { apiRequest, getStoredSession } from "@/lib/api";
+import type { Expense, InvestmentType } from "@/shared";
 
 interface CreditViewProps {
   token: string;
   expenses: Expense[];
+  onBuyGold?: (name: string, assetType: InvestmentType, amount: number) => Promise<void>;
+  onAddExpense?: (amount: number, category: string, description: string) => Promise<void>;
 }
 
-export default function CreditView({ token, expenses }: CreditViewProps) {
-  const [session] = useState(() => {
-    if (typeof window !== "undefined") {
-      const raw = localStorage.getItem("finsphere.session");
-      if (raw) return JSON.parse(raw);
-    }
-    return null;
-  });
+export default function CreditView({ token, expenses, onBuyGold, onAddExpense }: CreditViewProps) {
+  const [session] = useState(() => getStoredSession());
 
   const income = session?.user?.monthlyIncome || 150000;
 
@@ -31,15 +27,46 @@ export default function CreditView({ token, expenses }: CreditViewProps) {
   const [simulatedScore, setSimulatedScore] = useState<number | null>(null);
   const [recommendations, setRecommendations] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [goldModal, setGoldModal] = useState<"buy" | "sell" | null>(null);
+  const [goldAmount, setGoldAmount] = useState("5000");
+  const [loanModal, setLoanModal] = useState(false);
+  const [loanAmount, setLoanAmount] = useState("200000");
+  const [loanTenure, setLoanTenure] = useState("24");
+  const [toastMsg, setToastMsg] = useState("");
 
-  // Sync state with calculated dynamic utilization
-  useEffect(() => {
-    setUtilization(dynamicUtilization);
-  }, [dynamicUtilization]);
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(""), 3500);
+  };
 
-  // Run simulation automatically when credit parameters change
+  // Load saved credit profile once on mount, fallback to dynamic utilization
   useEffect(() => {
-    runSimulation();
+    let active = true;
+    apiRequest<{ profile: { utilization: number; paymentHistory: number; creditAge: number } | null; estimatedScore: number; recommendations: string[] }>("/credit-profile", {}, token)
+      .then((res) => {
+        if (!active) return;
+        if (res.profile) {
+          setUtilization(res.profile.utilization);
+          setPaymentHistory(res.profile.paymentHistory);
+          setCreditAge(res.profile.creditAge);
+          setSimulatedScore(res.estimatedScore);
+          setRecommendations(res.recommendations);
+        } else {
+          setUtilization(dynamicUtilization);
+        }
+      })
+      .catch(() => {
+        if (active) setUtilization(dynamicUtilization);
+      });
+    return () => { active = false; };
+  }, [token]);
+
+  // Run simulation automatically with debounce when credit parameters change
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void runSimulation();
+    }, 250);
+    return () => clearTimeout(timer);
   }, [utilization, paymentHistory, creditAge]);
 
   const runSimulation = async () => {
@@ -164,10 +191,10 @@ export default function CreditView({ token, expenses }: CreditViewProps) {
             </p>
           </div>
           <div className="flex gap-4">
-            <button className="flex-1 bg-surface-container hover:bg-surface-container-high border border-white/5 py-3 rounded-xl font-bold transition-all text-xs text-white">
+            <button onClick={() => { setGoldAmount("2500"); setGoldModal("sell"); }} className="flex-1 bg-surface-container hover:bg-surface-container-high border border-white/5 py-3 rounded-xl font-bold transition-all text-xs text-white">
               Sell
             </button>
-            <button className="flex-1 bg-primary text-background py-3 rounded-xl font-bold hover:brightness-110 shadow-lg shadow-primary/20 transition-all text-xs">
+            <button onClick={() => { setGoldAmount("5000"); setGoldModal("buy"); }} className="flex-1 bg-primary text-background py-3 rounded-xl font-bold hover:brightness-110 shadow-lg shadow-primary/20 transition-all text-xs">
               Buy Now
             </button>
           </div>
@@ -218,7 +245,7 @@ export default function CreditView({ token, expenses }: CreditViewProps) {
               <span className="text-on-surface font-bold">Up to 60 Months</span>
             </div>
           </div>
-          <button className="w-full mt-6 bg-white/5 border border-white/10 hover:bg-white/10 py-2.5 rounded-xl font-bold text-xs text-white transition-colors">
+          <button onClick={() => setLoanModal(true)} className="w-full mt-6 bg-white/5 border border-white/10 hover:bg-white/10 py-2.5 rounded-xl font-bold text-xs text-white transition-colors">
             Apply Now
           </button>
         </div>
@@ -304,6 +331,125 @@ export default function CreditView({ token, expenses }: CreditViewProps) {
           )}
         </div>
       </div>
+
+      {/* Digital Gold Modal */}
+      {goldModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div onClick={() => setGoldModal(null)} className="fixed inset-0 bg-background/80 backdrop-blur-sm" />
+          <div className="glass-card w-full max-w-sm p-6 rounded-3xl z-10 relative space-y-4 border border-white/10">
+            <div className="flex justify-between items-center">
+              <h4 className="font-bold text-base text-white">{goldModal === "buy" ? "Buy 24K Digital Gold" : "Sell 24K Digital Gold"}</h4>
+              <button onClick={() => setGoldModal(null)} className="text-on-surface-variant hover:text-white">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const amt = Number(goldAmount);
+                if (isNaN(amt) || amt <= 0) return;
+                if (goldModal === "buy" && onBuyGold) {
+                  await onBuyGold("24K Digital Gold Vault", "Gold", amt);
+                } else if (goldModal === "sell" && onAddExpense) {
+                  await onAddExpense(amt, "Other", "Digital Gold Redemption Sale");
+                }
+                setGoldModal(null);
+                showToast(`${goldModal === "buy" ? "Purchased" : "Sold"} ₹${amt.toLocaleString()} of 24K Digital Gold!`);
+              }}
+              className="space-y-4 text-xs"
+            >
+              <div className="space-y-1">
+                <label className="text-on-surface-variant font-semibold">Amount (₹)</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={goldAmount}
+                  onChange={(e) => setGoldAmount(e.target.value)}
+                  className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-primary"
+                />
+                <p className="text-[10px] text-primary">≈ {(Number(goldAmount || 0) / 7242.4).toFixed(4)} grams @ ₹7,242.40/gm</p>
+              </div>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setGoldModal(null)} className="flex-1 py-2.5 bg-white/5 rounded-xl font-semibold text-white">Cancel</button>
+                <button type="submit" className="flex-1 py-2.5 btn-emerald-gradient rounded-xl font-bold text-background">
+                  Confirm {goldModal === "buy" ? "Purchase" : "Sale"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Loan Pre-Approval Modal */}
+      {loanModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div onClick={() => setLoanModal(false)} className="fixed inset-0 bg-background/80 backdrop-blur-sm" />
+          <div className="glass-card w-full max-w-md p-6 rounded-3xl z-10 relative space-y-4 border border-white/10">
+            <div className="flex justify-between items-center">
+              <h4 className="font-bold text-base text-white">Pre-Approved Instant Loan</h4>
+              <button onClick={() => setLoanModal(false)} className="text-on-surface-variant hover:text-white">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setLoanModal(false);
+                showToast(`Pre-approved loan application for ₹${Number(loanAmount).toLocaleString()} submitted!`);
+              }}
+              className="space-y-4 text-xs"
+            >
+              <div className="space-y-1">
+                <label className="text-on-surface-variant font-semibold">Loan Amount (₹)</label>
+                <input
+                  type="number"
+                  min="10000"
+                  max={Math.round(income * 3.33)}
+                  required
+                  value={loanAmount}
+                  onChange={(e) => setLoanAmount(e.target.value)}
+                  className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-primary"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-on-surface-variant font-semibold">Tenure (Months)</label>
+                <select
+                  value={loanTenure}
+                  onChange={(e) => setLoanTenure(e.target.value)}
+                  className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-primary"
+                >
+                  <option value="12">12 Months</option>
+                  <option value="24">24 Months</option>
+                  <option value="36">36 Months</option>
+                  <option value="60">60 Months</option>
+                </select>
+              </div>
+              <div className="p-3 rounded-xl bg-white/5 flex justify-between items-center">
+                <span className="text-on-surface-variant">Estimated Monthly EMI (10.5% p.a.)</span>
+                <span className="text-primary font-bold text-sm">
+                  ₹{(() => {
+                    const p = Number(loanAmount) || 0;
+                    const n = Number(loanTenure) || 24;
+                    const r = 0.105 / 12;
+                    return Math.round((p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1)).toLocaleString();
+                  })()}/mo
+                </span>
+              </div>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setLoanModal(false)} className="flex-1 py-2.5 bg-white/5 rounded-xl font-semibold text-white">Cancel</button>
+                <button type="submit" className="flex-1 py-2.5 btn-emerald-gradient rounded-xl font-bold text-background">Submit Application</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-[120] glass-card border border-primary/30 px-5 py-3 rounded-xl text-xs font-semibold text-primary shadow-2xl">
+          {toastMsg}
+        </div>
+      )}
     </div>
   );
 }

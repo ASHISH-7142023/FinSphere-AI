@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 
 export default function DemoPlayerView() {
+  const videoContainerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(72); // 1:12 in seconds
   const [volume, setVolume] = useState(75);
@@ -50,6 +51,22 @@ export default function DemoPlayerView() {
     return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    setCurrentTime(Math.round(ratio * duration));
+  };
+
+  const handleToggleFullscreen = () => {
+    const el = videoContainerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+    } else {
+      void el.requestFullscreen?.();
+    }
+  };
+
   const handleScheduleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setScheduleSuccess(true);
@@ -75,7 +92,7 @@ export default function DemoPlayerView() {
         
         {/* Main Interactive Video Card */}
         <div className="col-span-12 lg:col-span-8 space-y-4">
-          <div className="relative aspect-video rounded-3xl overflow-hidden shadow-2xl bg-surface border border-white/10 video-container group">
+          <div ref={videoContainerRef} className="relative aspect-video rounded-3xl overflow-hidden shadow-2xl bg-surface border border-white/10 video-container group">
             
             {/* Background/Thumbnail */}
             <div className="absolute inset-0 z-0">
@@ -120,7 +137,7 @@ export default function DemoPlayerView() {
             <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-background/95 to-transparent transition-all duration-300 transform opacity-100 lg:opacity-0 lg:group-hover:opacity-100 z-30">
               
               {/* Progress timeline */}
-              <div className="relative h-1.5 w-full bg-white/10 rounded-full mb-4 cursor-pointer">
+              <div onClick={handleSeek} className="relative h-1.5 w-full bg-white/10 rounded-full mb-4 cursor-pointer">
                 <div
                   className="absolute top-0 left-0 h-full bg-primary rounded-full"
                   style={{ width: `${(currentTime / duration) * 100}%` }}
@@ -160,7 +177,13 @@ export default function DemoPlayerView() {
                   </span>
 
                   <div className="flex items-center gap-1.5 ml-2">
-                    <span className="material-symbols-outlined text-white text-sm">volume_up</span>
+                    <button
+                      type="button"
+                      onClick={() => setVolume((v) => (v === 0 ? 75 : 0))}
+                      className="text-white hover:text-primary transition-colors flex items-center"
+                    >
+                      <span className="material-symbols-outlined text-sm">{volume === 0 ? "volume_off" : "volume_up"}</span>
+                    </button>
                     <input
                       type="range"
                       min="0"
@@ -177,8 +200,14 @@ export default function DemoPlayerView() {
                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
                     <span className="text-[8px] font-bold text-primary tracking-widest uppercase">HD 4K</span>
                   </div>
-                  <span className="material-symbols-outlined text-white cursor-pointer hover:text-primary transition-colors text-[18px]">settings</span>
-                  <span className="material-symbols-outlined text-white cursor-pointer hover:text-primary transition-colors text-[18px]">fullscreen</span>
+                  <button
+                    type="button"
+                    onClick={handleToggleFullscreen}
+                    title="Toggle Fullscreen"
+                    className="text-white hover:text-primary transition-colors flex items-center"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">fullscreen</span>
+                  </button>
                 </div>
               </div>
 

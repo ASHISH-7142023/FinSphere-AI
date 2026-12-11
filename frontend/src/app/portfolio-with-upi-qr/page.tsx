@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import type { Budget, DashboardSummary, Expense, Goal, Investment } from "@/shared";
+import type { Budget, DashboardSummary, Expense, Goal, Investment, InvestmentType } from "@/shared";
 import { EXPENSE_CATEGORIES, INVESTMENT_TYPES } from "@/shared";
 import { apiRequest, type Session } from "@/lib/api";
 import { currency } from "@/lib/utils";
@@ -302,7 +302,7 @@ export default function Home() {
     await refreshAll();
   };
 
-  const handleBuyHolding = async (name: string, assetType: "Stock" | "MutualFund" | "SIP" | "Gold" | "Crypto" | "Other", amount: number) => {
+  const handleBuyHolding = async (name: string, assetType: InvestmentType, amount: number) => {
     if (!session?.token) return;
     const existing = investments.find(i => i.name.toLowerCase() === name.toLowerCase());
     if (existing) {

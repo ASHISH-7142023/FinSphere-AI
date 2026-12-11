@@ -15,7 +15,14 @@ export default function VerifyOtpPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setEmail(sessionStorage.getItem("reset_email") || "");
+      const params = new URLSearchParams(window.location.search);
+      const queryEmail = params.get("email") || "";
+      const storedEmail = sessionStorage.getItem("reset_email") || "";
+      const resolvedEmail = storedEmail || queryEmail;
+      if (resolvedEmail) {
+        sessionStorage.setItem("reset_email", resolvedEmail);
+        setEmail(resolvedEmail);
+      }
     }
   }, []);
 

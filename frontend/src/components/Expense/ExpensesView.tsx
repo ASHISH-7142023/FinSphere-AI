@@ -10,6 +10,8 @@ interface ExpensesViewProps {
   summary: DashboardSummary | null;
   onOpenAddModal: () => void;
   onDeleteExpense: (id: string) => Promise<void>;
+  onAddExpense?: (amount: number, category: string, description: string) => Promise<void>;
+  onViewReports?: () => void;
   monthlySalary: number;
 }
 
@@ -18,25 +20,45 @@ export default function ExpensesView({
   summary,
   onOpenAddModal,
   onDeleteExpense,
+  onAddExpense,
+  onViewReports,
   monthlySalary,
 }: ExpensesViewProps) {
   const [activeSubTab, setActiveSubTab] = useState<"analysis" | "ledger">("analysis");
   const [search, setSearch] = useState("");
   const [cycleTab, setCycleTab] = useState<"month" | "quarter" | "year">("month");
+  const [subToast, setSubToast] = useState("");
+
+  const now = new Date();
+  const cycleExpenses = expenses.filter((e) => {
+    const d = new Date(e.date);
+    if (Number.isNaN(d.getTime())) return true;
+    if (cycleTab === "month") {
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    }
+    if (cycleTab === "quarter") {
+      const diffDays = (now.getTime() - d.getTime()) / (1000 * 60 * 60 * 24);
+      return diffDays <= 90;
+    }
+    return d.getFullYear() === now.getFullYear();
+  });
+
+  // Fallback to all expenses if current month filter has none so charts/stats stay populated when browsing older seeded items
+  const activeExpenses = cycleExpenses.length > 0 ? cycleExpenses : expenses;
 
   // Sum expenses per category for the Analysis dashboard
-  const categorySum = expenses.reduce((acc, e) => {
+  const categorySum = activeExpenses.reduce((acc, e) => {
     acc[e.category] = (acc[e.category] || 0) + e.amount;
     return acc;
   }, {} as Record<string, number>);
 
-  const foodSum = categorySum["Food"] || 14500;
-  const travelSum = categorySum["Travel"] || 8000;
-  const shoppingSum = categorySum["Shopping"] || 18500;
-  const billsSum = categorySum["Bills"] || 22000;
+  const foodSum = categorySum["Food"] || 0;
+  const travelSum = categorySum["Travel"] || 0;
+  const shoppingSum = categorySum["Shopping"] || 0;
+  const billsSum = categorySum["Bills"] || 0;
 
   // Filter and sort transactions for the simple list in the Analysis view (newest first)
-  const filtered = expenses
+  const filtered = activeExpenses
     .filter((e) => e.description.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => {
       const dateCompare = b.date.localeCompare(a.date);
@@ -81,6 +103,7 @@ export default function ExpensesView({
           expenses={expenses}
           onOpenAddModal={onOpenAddModal}
           onDeleteExpense={onDeleteExpense}
+          onViewReports={onViewReports ?? (() => setActiveSubTab("analysis"))}
           monthlySalary={monthlySalary}
         />
       ) : (
@@ -231,40 +254,76 @@ export default function ExpensesView({
                   </h3>
                   <p className="text-on-surface-variant text-[11px] mt-0.5">Tracking 3 recurring digital services</p>
                 </div>
-                <button className="bg-white/5 px-4 py-2 rounded-xl text-xs font-semibold hover:bg-white/10 transition-colors text-white">
+                <button
+                  onClick={() => setActiveSubTab("ledger")}
+                  className="bg-white/5 px-4 py-2 rounded-xl text-xs font-semibold hover:bg-white/10 transition-colors text-white"
+                >
                   Manage All
                 </button>
               </div>
 
+              {subToast && (
+                <div className="mb-4 p-3 rounded-xl bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
+                  {subToast}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer group">
+                <div
+                  onClick={async () => {
+                    if (onAddExpense) {
+                      await onAddExpense(649, "Entertainment", "Netflix Ultra Subscription");
+                      setSubToast("Logged Netflix Ultra (₹649) to your expenses!");
+                      setTimeout(() => setSubToast(""), 3000);
+                    }
+                  }}
+                  className="flex items-center gap-3 p-3.5 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer group"
+                >
                   <div className="w-10 h-10 rounded-lg bg-surface flex items-center justify-center font-bold text-red-500">N</div>
                   <div className="flex-1 text-xs">
                     <div className="flex justify-between">
                       <span className="font-bold text-white">Netflix Ultra</span>
                       <span className="font-bold text-white">₹649</span>
                     </div>
-                    <p className="text-on-surface-variant text-[10px] mt-1">Due: June 24</p>
+                    <p className="text-on-surface-variant text-[10px] mt-1">Click to log renewal</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer group">
+                <div
+                  onClick={async () => {
+                    if (onAddExpense) {
+                      await onAddExpense(11420, "Bills", "AWS Cloud Subscription");
+                      setSubToast("Logged AWS Cloud (₹11,420) to your expenses!");
+                      setTimeout(() => setSubToast(""), 3000);
+                    }
+                  }}
+                  className="flex items-center gap-3 p-3.5 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer group"
+                >
                   <div className="w-10 h-10 rounded-lg bg-surface flex items-center justify-center font-bold text-orange-500">A</div>
                   <div className="flex-1 text-xs">
                     <div className="flex justify-between">
                       <span className="font-bold text-white">AWS Cloud</span>
                       <span className="font-bold text-white">₹11,420</span>
                     </div>
-                    <p className="text-on-surface-variant text-[10px] mt-1">Due: June 28</p>
+                    <p className="text-on-surface-variant text-[10px] mt-1">Click to log renewal</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer group">
+                <div
+                  onClick={async () => {
+                    if (onAddExpense) {
+                      await onAddExpense(3200, "Bills", "Figma Team Subscription");
+                      setSubToast("Logged Figma Team (₹3,200) to your expenses!");
+                      setTimeout(() => setSubToast(""), 3000);
+                    }
+                  }}
+                  className="flex items-center gap-3 p-3.5 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer group"
+                >
                   <div className="w-10 h-10 rounded-lg bg-surface flex items-center justify-center font-bold text-blue-500">F</div>
                   <div className="flex-1 text-xs">
                     <div className="flex justify-between">
                       <span className="font-bold text-white">Figma Team</span>
                       <span className="font-bold text-white">₹3,200</span>
                     </div>
-                    <p className="text-on-surface-variant text-[10px] mt-1">Due: June 29</p>
+                    <p className="text-on-surface-variant text-[10px] mt-1">Click to log renewal</p>
                   </div>
                 </div>
               </div>

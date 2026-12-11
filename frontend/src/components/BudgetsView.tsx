@@ -10,6 +10,8 @@ interface BudgetsViewProps {
   alerts: Array<{ category: string; overBy: number }>;
   onOpenAddModal: () => void;
   onApplyOptimization: () => void;
+  onDeleteBudget?: (id: string) => Promise<void>;
+  onViewAllAlerts?: () => void;
 }
 
 export default function BudgetsView({
@@ -18,6 +20,8 @@ export default function BudgetsView({
   alerts,
   onOpenAddModal,
   onApplyOptimization,
+  onDeleteBudget,
+  onViewAllAlerts,
 }: BudgetsViewProps) {
   const [autoAdjust, setAutoAdjust] = useState(true);
   const [dismissedInsight, setDismissedInsight] = useState(false);
@@ -267,9 +271,20 @@ export default function BudgetsView({
                             : "receipt_long"}
                         </span>
                       </div>
-                      <div className="text-right">
-                        <span className="text-[10px] font-bold text-on-surface-variant uppercase">Cycle Month</span>
-                        <p className="text-on-surface font-semibold text-xs">{b.month}</p>
+                      <div className="flex items-center gap-2">
+                        <div className="text-right">
+                          <span className="text-[10px] font-bold text-on-surface-variant uppercase">Cycle Month</span>
+                          <p className="text-on-surface font-semibold text-xs">{b.month}</p>
+                        </div>
+                        {onDeleteBudget && (
+                          <button
+                            onClick={() => onDeleteBudget(b.id)}
+                            title="Delete Budget"
+                            className="p-1.5 rounded-lg hover:bg-red-500/10 text-on-surface-variant hover:text-red-400 transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-base">delete</span>
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -358,7 +373,10 @@ export default function BudgetsView({
           <div className="glass-panel rounded-xl p-6">
             <div className="flex items-center justify-between mb-6">
               <h4 className="font-headline-md text-base font-bold text-on-surface">Recent Alerts</h4>
-              <button className="text-xs font-label-sm text-primary uppercase tracking-widest hover:underline">
+              <button
+                onClick={onViewAllAlerts}
+                className="text-xs font-label-sm text-primary uppercase tracking-widest hover:underline"
+              >
                 View All
               </button>
             </div>

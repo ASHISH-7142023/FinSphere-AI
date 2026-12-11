@@ -4,6 +4,9 @@
 
 :root {
   color-scheme: dark;
+  --font-jakarta: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-inter: "Inter", system-ui, -apple-system, sans-serif;
+  --font-geist: "Geist", system-ui, -apple-system, sans-serif;
 }
 
 * {

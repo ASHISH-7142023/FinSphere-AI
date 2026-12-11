@@ -1,13 +1,15 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { currency } from "@/lib/utils";
-import type { Investment } from "@/shared";
+import type { Investment, InvestmentType } from "@/shared";
 
 interface InvestmentsViewProps {
   investments: Investment[];
   onOpenAddModal: () => void;
-  onBuyHolding?: (name: string, assetType: "Stock" | "MutualFund" | "SIP" | "Gold" | "Crypto" | "Other", amount: number) => Promise<void>;
+  onBuyHolding?: (name: string, assetType: InvestmentType, amount: number) => Promise<void>;
+  onDeleteInvestment?: (id: string) => Promise<void>;
+  onDiversify?: () => void;
 }
 
 const TOP_HOLDINGS = [
@@ -70,22 +72,27 @@ const TOP_HOLDINGS = [
   }
 ];
 
-export default function InvestmentsView({ investments, onOpenAddModal, onBuyHolding }: InvestmentsViewProps) {
+export default function InvestmentsView({ investments, onOpenAddModal, onBuyHolding, onDeleteInvestment, onDiversify }: InvestmentsViewProps) {
   const investedVal = investments.reduce((acc, i) => acc + i.investedAmount, 0);
   const currentVal = investments.reduce((acc, i) => acc + i.currentValue, 0);
   const profitVal = currentVal - investedVal;
-  const growthPct = investedVal > 0 ? (profitVal / investedVal) * 100 : 12.4;
+  const growthPct = investedVal > 0 ? (profitVal / investedVal) * 100 : 0;
 
-  const handleBuyClick = (holdingName: string, assetType: "Stock" | "MutualFund" | "SIP" | "Gold" | "Crypto" | "Other") => {
-    const amountStr = prompt(`Enter amount to invest in ${holdingName} (₹):`, "10000");
-    if (!amountStr) return;
-    const amount = Number(amountStr);
-    if (isNaN(amount) || amount <= 0) {
-      alert("Please enter a valid positive amount.");
-      return;
-    }
-    if (onBuyHolding) {
-      onBuyHolding(holdingName, assetType, amount);
+  const [buyModal, setBuyModal] = useState<{ name: string; assetType: InvestmentType } | null>(null);
+  const [buyAmount, setBuyAmount] = useState("10000");
+  const [buying, setBuying] = useState(false);
+
+  const handleConfirmBuy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!buyModal || !onBuyHolding) return;
+    const amount = Number(buyAmount);
+    if (isNaN(amount) || amount <= 0) return;
+    setBuying(true);
+    try {
+      await onBuyHolding(buyModal.name, buyModal.assetType, amount);
+      setBuyModal(null);
+    } finally {
+      setBuying(false);
     }
   };
 
@@ -119,11 +126,11 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
               </p>
               <div className="flex items-baseline gap-3">
                 <h3 className="font-display-lg text-3xl font-extrabold text-on-surface">
-                  {currency(currentVal || 248392)}
+                  {currency(currentVal)}
                 </h3>
                 <span className="text-primary bg-primary/10 px-3 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 pulsing-glow">
-                  <span className="material-symbols-outlined text-sm">arrow_upward</span>
-                  +{growthPct.toFixed(1)}%
+                  <span className="material-symbols-outlined text-sm">{profitVal >= 0 ? "arrow_upward" : "arrow_downward"}</span>
+                  {profitVal >= 0 ? "+" : ""}{growthPct.toFixed(1)}%
                 </span>
               </div>
             </div>
@@ -137,15 +144,15 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
           <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10 text-xs">
             <div>
               <p className="text-on-surface-variant uppercase font-semibold text-[10px] mb-0.5">Invested Amount</p>
-              <p className="font-bold text-sm text-on-surface">{currency(investedVal || 212000)}</p>
+              <p className="font-bold text-sm text-on-surface">{currency(investedVal)}</p>
             </div>
             <div>
               <p className="text-on-surface-variant uppercase font-semibold text-[10px] mb-0.5">Current Value</p>
-              <p className="font-bold text-sm text-primary">{currency(currentVal || 248392)}</p>
+              <p className="font-bold text-sm text-primary">{currency(currentVal)}</p>
             </div>
             <div>
               <p className="text-on-surface-variant uppercase font-semibold text-[10px] mb-0.5">Overall profit</p>
-              <p className="font-bold text-sm text-primary">+{currency(profitVal || 36392)}</p>
+              <p className={`font-bold text-sm ${profitVal >= 0 ? "text-primary" : "text-error"}`}>{profitVal >= 0 ? "+" : ""}{currency(profitVal)}</p>
             </div>
           </div>
 
@@ -217,6 +224,7 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
                   <th className="pb-3">Current Valuation</th>
                   <th className="pb-3">Type</th>
                   <th className="pb-3 text-right">Returns</th>
+                  {onDeleteInvestment && <th className="pb-3 text-right">Action</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-sm">
@@ -242,13 +250,24 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
                           {ratio.toFixed(1)}%
                         </span>
                       </td>
+                      {onDeleteInvestment && (
+                        <td className="py-4 text-right">
+                          <button
+                            onClick={() => onDeleteInvestment(item.id)}
+                            title="Delete Asset"
+                            className="p-1.5 rounded-lg hover:bg-red-500/10 text-on-surface-variant hover:text-red-400 transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-base">delete</span>
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
                 {investments.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-on-surface-variant text-sm">
-                      No active investments in database. Create one using "New SIP / Asset"!
+                    <td colSpan={onDeleteInvestment ? 6 : 5} className="py-8 text-center text-on-surface-variant text-sm">
+                      No active investments in database. Create one using &quot;New SIP / Asset&quot;!
                     </td>
                   </tr>
                 )}
@@ -283,7 +302,7 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
                 </div>
               </div>
             </div>
-            <button className="mt-6 w-full py-2.5 rounded-xl border border-primary/40 text-primary font-bold text-xs hover:bg-primary/10 transition-all flex items-center justify-center gap-1">
+            <button onClick={onDiversify ?? onOpenAddModal} className="mt-6 w-full py-2.5 rounded-xl border border-primary/40 text-primary font-bold text-xs hover:bg-primary/10 transition-all flex items-center justify-center gap-1">
               Diversify Assets <span className="material-symbols-outlined text-sm">arrow_forward</span>
             </button>
           </div>
@@ -314,6 +333,9 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
                           className="w-9 h-9 rounded-xl object-contain p-1 bg-white/5"
                           src={item.imgUrl}
                           alt={item.name}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = "none";
+                          }}
                         />
                       ) : (
                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-white text-sm ${item.bg}`}>
@@ -333,7 +355,10 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
                   <td className="py-4 font-semibold text-primary">{item.returnsValuation}</td>
                   <td className="py-4 text-right">
                     <button
-                      onClick={() => handleBuyClick(item.name, item.assetType)}
+                      onClick={() => {
+                        setBuyAmount("10000");
+                        setBuyModal({ name: item.name, assetType: item.assetType });
+                      }}
                       className="bg-primary/10 text-primary px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-primary hover:text-background transition-colors"
                     >
                       Buy More
@@ -345,6 +370,41 @@ export default function InvestmentsView({ investments, onOpenAddModal, onBuyHold
           </table>
         </div>
       </div>
+
+      {buyModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div onClick={() => setBuyModal(null)} className="fixed inset-0 bg-background/80 backdrop-blur-sm" />
+          <div className="glass-card w-full max-w-sm p-6 rounded-3xl z-10 relative space-y-4 border border-white/10">
+            <div className="flex justify-between items-center">
+              <h4 className="font-bold text-base text-white">Invest in {buyModal.name}</h4>
+              <button onClick={() => setBuyModal(null)} className="text-on-surface-variant hover:text-white">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <form onSubmit={handleConfirmBuy} className="space-y-4 text-xs">
+              <div className="space-y-1">
+                <label className="text-on-surface-variant font-semibold">Investment Amount (₹)</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={buyAmount}
+                  onChange={(e) => setBuyAmount(e.target.value)}
+                  className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-primary"
+                />
+              </div>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setBuyModal(null)} className="flex-1 py-2.5 bg-white/5 rounded-xl font-semibold text-white">
+                  Cancel
+                </button>
+                <button type="submit" disabled={buying} className="flex-1 py-2.5 btn-emerald-gradient rounded-xl font-bold text-background disabled:opacity-50">
+                  {buying ? "Investing..." : "Confirm Buy"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

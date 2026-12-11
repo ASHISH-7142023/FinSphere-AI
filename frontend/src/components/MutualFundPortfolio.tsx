@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import type { Investment } from "@/shared";
+import type { Investment, InvestmentType } from "@/shared";
 import { currency } from "@/lib/utils";
 
 export default function MutualFundPortfolio({
   investments = [],
-  onBuyHolding: _onBuyHolding
+  onBuyHolding
 }: {
   investments?: Investment[];
-  onBuyHolding?: (name: string, assetType: "Stock" | "MutualFund" | "SIP" | "Gold" | "Crypto" | "Other", amount: number) => Promise<void>;
+  onBuyHolding?: (name: string, assetType: InvestmentType, amount: number) => Promise<void>;
 }) {
   const mfAssets = investments.filter(
     (i) => i.assetType === "Mutual Fund" || i.assetType === "SIP"
@@ -28,11 +28,22 @@ export default function MutualFundPortfolio({
   const totalValue = activeMfAssets.reduce((sum, item) => sum + item.currentValue, 0);
   const xirr = totalInvested > 0 ? ((totalValue - totalInvested) / totalInvested) * 100 : 24.8;
   const [isRebalanced, setIsRebalanced] = useState(false);
+  const [rebalancing, setRebalancing] = useState(false);
   const [techWeight, setTechWeight] = useState(42);
+  const [selectedFundDetail, setSelectedFundDetail] = useState<{ title: string; ytm: string; risk: string; desc: string } | null>(null);
+  const [showAllModal, setShowAllModal] = useState(false);
 
-  const handleRebalance = () => {
-    setIsRebalanced(true);
-    setTechWeight(35);
+  const handleRebalance = async () => {
+    setRebalancing(true);
+    try {
+      if (onBuyHolding) {
+        await onBuyHolding("FinSphere Dynamic Debt Shield", "Mutual Fund", 24500);
+      }
+      setIsRebalanced(true);
+      setTechWeight(35);
+    } finally {
+      setRebalancing(false);
+    }
   };
 
   return (
@@ -153,15 +164,15 @@ export default function MutualFundPortfolio({
             </div>
             <button
               onClick={handleRebalance}
-              disabled={isRebalanced}
+              disabled={isRebalanced || rebalancing}
               className={`px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all group text-xs ${
                 isRebalanced
                   ? "bg-white/5 text-on-surface-variant/40 border border-white/5 cursor-not-allowed"
                   : "bg-primary text-on-primary hover:shadow-lg hover:shadow-primary/20 active:scale-95"
               }`}
             >
-              <span>{isRebalanced ? "Rebalanced" : "Execute AI Recommendation"}</span>
-              {!isRebalanced && (
+              <span>{rebalancing ? "Rebalancing..." : isRebalanced ? "Rebalanced" : "Execute AI Recommendation"}</span>
+              {!isRebalanced && !rebalancing && (
                 <span className="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
               )}
             </button>
@@ -173,7 +184,7 @@ export default function MutualFundPortfolio({
       <div className="glass-card rounded-3xl p-6">
         <div className="flex justify-between items-center mb-6">
           <h3 className="font-headline-md text-lg font-bold text-on-surface">Top Performing Funds</h3>
-          <button onClick={() => alert("Full Mutual Fund Holdings List:\n1. Vanguard S&P 500 Index (₹1,48,200)\n2. Fidelity Blue Chip Growth (₹1,12,400)\n3. PIMCO Income Fund (₹54,100)\n4. Schwab International Index (₹48,900)\n5. BlackRock Short-Term Bond (₹25,000)")} className="text-primary font-label-md text-xs hover:underline font-semibold">View All Holdings</button>
+          <button onClick={() => setShowAllModal(true)} className="text-primary font-label-md text-xs hover:underline font-semibold">View All Holdings</button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -252,7 +263,7 @@ export default function MutualFundPortfolio({
                 <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">High Risk</span>
                 <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Thematic</span>
               </div>
-              <button onClick={() => alert("Green Energy Index: High-conviction focus on clean hydrogen production, offshore wind farms, and lithium recycling. Recommended SIP holding period: 3+ years.")} className="w-full py-2.5 bg-white/5 hover:bg-primary hover:text-on-primary border border-white/10 hover:border-primary rounded-xl font-bold transition-all text-xs">
+              <button onClick={() => setSelectedFundDetail({ title: "Green Energy Index", ytm: "18.4%", risk: "High Risk • Thematic", desc: "High-conviction focus on clean hydrogen production, offshore wind farms, and lithium recycling. Recommended SIP holding period: 3+ years." })} className="w-full py-2.5 bg-white/5 hover:bg-primary hover:text-on-primary border border-white/10 hover:border-primary rounded-xl font-bold transition-all text-xs">
                 Learn More
               </button>
             </div>
@@ -280,7 +291,7 @@ export default function MutualFundPortfolio({
                 <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Aggressive</span>
                 <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Tech</span>
               </div>
-              <button onClick={() => alert("NextGen AI Tech Fund: Concentrated positions in ASML, Nvidia, TSMC, and emerging LLM infrastructure startups. Expected volatility: High.")} className="w-full py-2.5 bg-primary text-on-primary hover:brightness-110 rounded-xl font-bold transition-all text-xs shadow-md shadow-primary/20">
+              <button onClick={() => setSelectedFundDetail({ title: "NextGen AI Tech", ytm: "22.1%", risk: "Aggressive • Tech", desc: "Concentrated positions in ASML, Nvidia, TSMC, and emerging LLM infrastructure startups. Expected volatility: High." })} className="w-full py-2.5 bg-primary text-on-primary hover:brightness-110 rounded-xl font-bold transition-all text-xs shadow-md shadow-primary/20">
                 Learn More
               </button>
             </div>
@@ -308,13 +319,81 @@ export default function MutualFundPortfolio({
                 <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Low Risk</span>
                 <span className="px-2.5 py-0.5 bg-white/5 rounded-lg text-[10px] text-on-surface-variant font-medium">Income</span>
               </div>
-              <button onClick={() => alert("Urban REIT Advantage Fund: Core real estate trust owning premium Class-A commercial towers. Strong hedge against inflation with recurring monthly rental yields.")} className="w-full py-2.5 bg-white/5 hover:bg-primary hover:text-on-primary border border-white/10 hover:border-primary rounded-xl font-bold transition-all text-xs">
+              <button onClick={() => setSelectedFundDetail({ title: "Urban REIT Advantage", ytm: "12.5%", risk: "Low Risk • Income", desc: "Core real estate trust owning premium Class-A commercial towers. Strong hedge against inflation with recurring monthly rental yields." })} className="w-full py-2.5 bg-white/5 hover:bg-primary hover:text-on-primary border border-white/10 hover:border-primary rounded-xl font-bold transition-all text-xs">
                 Learn More
               </button>
             </div>
           </div>
         </div>
       </div>
+
+      {selectedFundDetail && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div onClick={() => setSelectedFundDetail(null)} className="fixed inset-0 bg-background/80 backdrop-blur-sm" />
+          <div className="glass-card w-full max-w-md p-6 rounded-3xl z-10 relative space-y-4 border border-white/10">
+            <div className="flex justify-between items-start">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-primary">{selectedFundDetail.risk}</span>
+                <h4 className="text-lg font-bold text-white mt-1">{selectedFundDetail.title}</h4>
+              </div>
+              <button onClick={() => setSelectedFundDetail(null)} className="text-on-surface-variant hover:text-white">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <p className="text-xs text-on-surface-variant leading-relaxed">{selectedFundDetail.desc}</p>
+            <div className="p-3 rounded-xl bg-white/5 flex justify-between items-center text-xs">
+              <span className="text-on-surface-variant">Projected YTM</span>
+              <span className="text-primary font-bold text-base">{selectedFundDetail.ytm}</span>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setSelectedFundDetail(null)} className="flex-1 py-2.5 bg-white/5 rounded-xl text-xs font-semibold text-white">Close</button>
+              {onBuyHolding && (
+                <button
+                  onClick={async () => {
+                    const title = selectedFundDetail.title;
+                    setSelectedFundDetail(null);
+                    await onBuyHolding(title, "Mutual Fund", 10000);
+                  }}
+                  className="flex-1 py-2.5 btn-emerald-gradient rounded-xl text-xs font-bold text-background"
+                >
+                  Invest ₹10,000
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showAllModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div onClick={() => setShowAllModal(false)} className="fixed inset-0 bg-background/80 backdrop-blur-sm" />
+          <div className="glass-card w-full max-w-lg p-6 rounded-3xl z-10 relative space-y-4 border border-white/10">
+            <div className="flex justify-between items-center">
+              <h4 className="text-lg font-bold text-white">All Mutual Fund Holdings</h4>
+              <button onClick={() => setShowAllModal(false)} className="text-on-surface-variant hover:text-white">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <div className="space-y-2 max-h-72 overflow-y-auto custom-scrollbar">
+              {activeMfAssets.map((item) => (
+                <div key={item.id} className="p-3 rounded-xl bg-white/5 flex justify-between items-center text-xs">
+                  <div>
+                    <p className="font-bold text-white">{item.name}</p>
+                    <p className="text-[10px] text-on-surface-variant">{item.assetType}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-primary">{currency(item.currentValue)}</p>
+                    <p className="text-[10px] text-on-surface-variant">Invested {currency(item.investedAmount)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button onClick={() => setShowAllModal(false)} className="w-full py-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-bold text-white">
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

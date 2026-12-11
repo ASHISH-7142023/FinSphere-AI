@@ -11,11 +11,19 @@ interface Institution {
   icon: string;
 }
 
-export default function SettingsView({ session, onUpdateUser }: { session: any; onUpdateUser?: (updatedUser: any) => void }) {
+export default function SettingsView({
+  session,
+  onUpdateUser,
+  onComparePlans
+}: {
+  session: any;
+  onUpdateUser?: (updatedUser: any) => void;
+  onComparePlans?: () => void;
+}) {
   // Profile state
   const [name, setName] = useState(session?.user?.name || "Alex Sterling");
   const [email, setEmail] = useState(session?.user?.email || "alex.sterling@sphere.ai");
-  const [phone, setPhone] = useState("+1 (555) 012-3456");
+  const [phone, setPhone] = useState("+91 98765 43210");
   const [monthlyIncome, setMonthlyIncome] = useState(session?.user?.monthlyIncome || 150000);
   const [isEditingDetails, setIsEditingDetails] = useState(false);
 
@@ -75,6 +83,36 @@ export default function SettingsView({ session, onUpdateUser }: { session: any; 
   const [showAddInstModal, setShowAddInstModal] = useState(false);
   const [newInstName, setNewInstName] = useState("");
   const [toastMsg, setToastMsg] = useState("");
+
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem("finsphere.settings.prefs");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.phone === "string") setPhone(parsed.phone);
+        if (typeof parsed.twoFactor === "boolean") setTwoFactor(parsed.twoFactor);
+        if (typeof parsed.biometric === "boolean") setBiometric(parsed.biometric);
+        if (typeof parsed.aiPrivacy === "boolean") setAiPrivacy(parsed.aiPrivacy);
+        if (typeof parsed.pushActive === "boolean") setPushActive(parsed.pushActive);
+        if (typeof parsed.emailActive === "boolean") setEmailActive(parsed.emailActive);
+        if (typeof parsed.aiRiskActive === "boolean") setAiRiskActive(parsed.aiRiskActive);
+        if (Array.isArray(parsed.institutions)) setInstitutions(parsed.institutions);
+      }
+    } catch {
+      // ignore corrupted preferences
+    }
+  }, []);
+
+  const persistPreferences = () => {
+    try {
+      localStorage.setItem(
+        "finsphere.settings.prefs",
+        JSON.stringify({ phone, twoFactor, biometric, aiPrivacy, pushActive, emailActive, aiRiskActive, institutions })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const triggerToast = (msg: string) => {
     setToastMsg(msg);
@@ -172,12 +210,9 @@ export default function SettingsView({ session, onUpdateUser }: { session: any; 
               <div className="relative">
                 <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-primary to-secondary p-0.5 flex items-center justify-center overflow-hidden shadow-lg shadow-primary/20">
                   <img
-                    alt="Alex Sterling"
+                    alt={name}
                     className="w-full h-full object-cover rounded-full"
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuD_6Q8o1zL1GZ3pWJm-QkS-q0gQ8l0L0a0J2d0J3b0K0e-F0i0_7j0w0z0y=w200-h200-c"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "https://lh3.googleusercontent.com/aida-public/AB6AXuDO2FaJfvGpOekFmomir5p4x0E5ckM30273TKxvOZ0dR-h_ckiZ3iLPjMa0gHu-efQJrkqp--G3KxSyD38ZNVJDF2StNkq38yGDnOgU2Ib0Qqr5Otqk6jWaTaZYF8ChVVgQoB73vsVhB2ija4ejZoV3MWoXrX-JoToEdf-G4rd0BsQIjL-SQWAYPHxIF2VqXvASjs8qEF_so1ccYyeNp-K0muIqsoDeOliTWBhlllpQ9ogbxhY7cge8Ul7JZcxOsjIoJyyLFEnYBbYP";
-                    }}
+                    src="/aplogfi.png"
                   />
                 </div>
                 <button
@@ -442,7 +477,13 @@ export default function SettingsView({ session, onUpdateUser }: { session: any; 
                 </button>
                 <button
                   type="button"
-                  onClick={() => alert("Subscriptions details: Free Core, Pro (₹499/mo), and Platinum Elite (₹1,499/mo). Consult plans inside general pricing tab.")}
+                  onClick={() => {
+                    if (onComparePlans) {
+                      onComparePlans();
+                    } else {
+                      triggerToast("Core (Free), Pro (₹499/mo), and Elite (₹1,499/mo) plans available in Pricing.");
+                    }
+                  }}
                   className="px-5 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 text-on-surface font-semibold text-xs rounded-xl transition-all"
                 >
                   Compare Plans
@@ -543,7 +584,10 @@ export default function SettingsView({ session, onUpdateUser }: { session: any; 
           </button>
           <button
             type="button"
-            onClick={() => triggerToast("All system changes saved successfully!")}
+            onClick={() => {
+              persistPreferences();
+              triggerToast("All system changes saved successfully!");
+            }}
             className="px-6 py-2.5 bg-primary text-background font-bold rounded-xl hover:brightness-110 active:scale-95 transition-all shadow-md shadow-primary/10"
           >
             Save Changes

@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import type { Budget, DashboardSummary, Expense, Goal, Investment } from "@/shared";
+import type { Budget, DashboardSummary, Expense, Goal, Investment, InvestmentType } from "@/shared";
 import { EXPENSE_CATEGORIES, INVESTMENT_TYPES } from "@/shared";
-import { apiRequest, type Session } from "@/lib/api";
+import { apiRequest, getStoredSession, type Session } from "@/lib/api";
 import { currency } from "@/lib/utils";
 
 import AIAdvisorView from "@/components/AIAdvisorView";
@@ -104,6 +104,8 @@ const getHeaderLines = (view: View) => {
       return { line1: "AI Advisor", line2: "Chat" };
     case "utilities":
       return { line1: "Utilities", line2: "Hub" };
+    case "credit-card-center":
+      return { line1: "Credit Card", line2: "Bills" };
     case "features":
       return { line1: "Features", line2: "Explorer" };
     case "pricing":
@@ -125,8 +127,16 @@ export default function Home() {
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [alerts, setAlerts] = useState<Array<{ category: string; overBy: number }>>([]);
   const [report, setReport] = useState<{ totalIncome: number; totalExpenses: number; categoryAnalysis: Array<{ category: string; amount: number; count: number }> } | null>(null);
-  const [_loading, setLoading] = useState(false);
-  const [_error, setError] = useState("");
+  const [creditScore, setCreditScore] = useState<number>(785);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [globalToast, setGlobalToast] = useState("");
+
+  const showToast = (msg: string) => {
+    setGlobalToast(msg);
+    setTimeout(() => setGlobalToast(""), 3500);
+  };
 
   
   // Modal states for creating/editing resources
@@ -175,28 +185,34 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const raw = localStorage.getItem("finsphere.session");
-    if (raw) setSession(JSON.parse(raw) as Session);
+    const stored = getStoredSession();
+    if (stored) setSession(stored);
   }, []);
 
   useEffect(() => {
     if (session) {
       localStorage.setItem("finsphere.session", JSON.stringify(session));
-      void refreshAll(session.token);
     }
   }, [session]);
+
+  useEffect(() => {
+    if (session?.token) {
+      void refreshAll(session.token);
+    }
+  }, [session?.token]);
 
   async function refreshAll(token = session?.token) {
     if (!token) return;
     setLoading(true);
     try {
-      const [summaryRes, expensesRes, budgetsRes, goalsRes, investmentsRes, reportRes] = await Promise.all([
+      const [summaryRes, expensesRes, budgetsRes, goalsRes, investmentsRes, reportRes, creditRes] = await Promise.all([
         apiRequest<DashboardSummary>("/dashboard/summary", {}, token),
         apiRequest<{ expenses: Expense[] }>("/expenses", {}, token),
         apiRequest<{ budgets: Budget[]; alerts: Array<{ category: string; overBy: number }> }>("/budgets", {}, token),
         apiRequest<{ goals: Goal[] }>("/goals", {}, token),
         apiRequest<{ investments: Investment[] }>("/investments", {}, token),
-        apiRequest<{ totalIncome: number; totalExpenses: number; categoryAnalysis: Array<{ category: string; amount: number; count: number }> }>("/reports/monthly", {}, token)
+        apiRequest<{ totalIncome: number; totalExpenses: number; categoryAnalysis: Array<{ category: string; amount: number; count: number }> }>("/reports/monthly", {}, token),
+        apiRequest<{ estimatedScore: number }>("/credit-profile", {}, token).catch(() => ({ estimatedScore: 785 }))
       ]);
       setSummary(summaryRes);
       setExpenses(expensesRes.expenses);
@@ -205,6 +221,7 @@ export default function Home() {
       setGoals(goalsRes.goals);
       setInvestments(investmentsRes.investments);
       setReport(reportRes);
+      if (creditRes?.estimatedScore) setCreditScore(creditRes.estimatedScore);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load FinSphere data");
@@ -299,12 +316,40 @@ export default function Home() {
         assetType: data.assetType,
         name: data.name,
         investedAmount: Number(data.investedAmount),
+        currentValue: Number(data.currentValue),
       })
     }, session.token);
     await refreshAll();
   };
 
-  const handleBuyHolding = async (name: string, assetType: "Stock" | "MutualFund" | "SIP" | "Gold" | "Crypto" | "Other", amount: number) => {
+  const handleDeleteInvestment = async (id: string) => {
+    if (!session?.token) return;
+    await apiRequest(`/investments/${id}`, { method: "DELETE" }, session.token);
+    await refreshAll();
+  };
+
+  const handleDeleteBudget = async (id: string) => {
+    if (!session?.token) return;
+    await apiRequest(`/budgets/${id}`, { method: "DELETE" }, session.token);
+    await refreshAll();
+  };
+
+  const handleUpdateGoal = async (id: string, data: Omit<Goal, "id" | "userId">) => {
+    if (!session?.token) return;
+    await apiRequest(`/goals/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data)
+    }, session.token);
+    await refreshAll();
+  };
+
+  const handleDeleteGoal = async (id: string) => {
+    if (!session?.token) return;
+    await apiRequest(`/goals/${id}`, { method: "DELETE" }, session.token);
+    await refreshAll();
+  };
+
+  const handleBuyHolding = async (name: string, assetType: InvestmentType, amount: number) => {
     if (!session?.token) return;
     const existing = investments.find(i => i.name.toLowerCase() === name.toLowerCase());
     if (existing) {
@@ -337,7 +382,13 @@ export default function Home() {
       method: "PUT",
       body: JSON.stringify(updatedFields)
     }, session.token);
-    const nextSession = { ...session, user: res.user };
+    const nextSession = {
+      ...session,
+      user: {
+        ...res.user,
+        tier: res.user.tier ?? session.user.tier,
+      }
+    };
     setSession(nextSession);
     localStorage.setItem("finsphere.session", JSON.stringify(nextSession));
     await refreshAll(session.token);
@@ -432,8 +483,8 @@ export default function Home() {
                   <button
                     onClick={() => {
                       if (session.user.upiId) {
-                        navigator.clipboard.writeText(session.user.upiId);
-                        alert("UPI ID copied to clipboard!");
+                        void navigator.clipboard?.writeText(session.user.upiId);
+                        showToast("UPI ID copied to clipboard!");
                       }
                     }}
                     className="text-primary hover:text-primary-container transition-colors flex items-center justify-center"
@@ -447,16 +498,21 @@ export default function Home() {
           )}
 
           <div className="glass-card rounded-2xl p-4">
-            <p className="font-label-sm text-label-sm text-on-surface-variant mb-2">Upgrade for AI Tax Loss Harvesting</p>
-            <button className="w-full bg-primary text-on-primary font-bold py-2 px-4 rounded-lg text-label-md hover:brightness-110 transition-all">
-              Upgrade to Pro
+            <p className="font-label-sm text-label-sm text-on-surface-variant mb-2">
+              {session.user.tier === "elite" ? "Elite Plan Active" : "Upgrade for AI Tax Loss Harvesting"}
+            </p>
+            <button
+              onClick={() => setView("pricing")}
+              className="w-full bg-primary text-on-primary font-bold py-2 px-4 rounded-lg text-label-md hover:brightness-110 transition-all"
+            >
+              {session.user.tier === "free" ? "Upgrade to Pro" : "Manage Plan"}
             </button>
           </div>
           <div className="flex items-center justify-between px-2 gap-2">
             <div className="flex items-center gap-3 overflow-hidden">
               <img
-                className="w-10 h-10 rounded-full border border-primary/30 object-cover"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDANrDSLSqhksq2wFTC8UUBGOja8l9SMFRs6AuQQqbBww3YAb9OdV9rrom0LXD1S8O6Gvdq1sR3XYuVaLwO57bs7JGyeF6Wr5EmB5Y8CFCKLtxt8-81C31q3yRJF3d3xl7Z-jh4KS2ZGKx6Bte6cffYNbev3hTX3bU_vYtkj0eYmX639ovs6itTHUX8wPId022TnPb5xhVBC68Ro7ruC9ERZeS5Bon2Tx5nmWHf-Ts3SCwO5cdzEfBeHKSoOAxEKRglzvdB0I7SDW-G"
+                className="w-10 h-10 rounded-full border border-primary/30 object-cover bg-white/5"
+                src="/aplogfi.png"
                 alt="Profile Avatar"
               />
               <div className="overflow-hidden">
@@ -558,8 +614,8 @@ export default function Home() {
               <div className="mt-8 pt-6 border-t border-white/5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 overflow-hidden">
                   <img
-                    className="w-9 h-9 rounded-full border border-primary/30 object-cover"
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuDANrDSLSqhksq2wFTC8UUBGOja8l9SMFRs6AuQQqbBww3YAb9OdV9rrom0LXD1S8O6Gvdq1sR3XYuVaLwO57bs7JGyeF6Wr5EmB5Y8CFCKLtxt8-81C31q3yRJF3d3xl7Z-jh4KS2ZGKx6Bte6cffYNbev3hTX3bU_vYtkj0eYmX639ovs6itTHUX8wPId022TnPb5xhVBC68Ro7ruC9ERZeS5Bon2Tx5nmWHf-Ts3SCwO5cdzEfBeHKSoOAxEKRglzvdB0I7SDW-G"
+                    className="w-9 h-9 rounded-full border border-primary/30 object-cover bg-white/5"
+                    src="/aplogfi.png"
                     alt="Profile Avatar"
                   />
                   <div className="overflow-hidden">
@@ -648,14 +704,49 @@ export default function Home() {
           </div>
           
           <div className="flex items-center gap-6">
-            <div className="flex items-center gap-4 text-on-surface-variant">
-              <button className="hover:text-primary transition-colors flex items-center justify-center p-1 rounded-full relative">
+            <div className="flex items-center gap-4 text-on-surface-variant relative">
+              <button
+                onClick={() => setShowNotifications((prev) => !prev)}
+                title="Notifications"
+                className="hover:text-primary transition-colors flex items-center justify-center p-1 rounded-full relative"
+              >
                 <span className="material-symbols-outlined">notifications</span>
-                <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full animate-pulse"></span>
+                {alerts.length > 0 && <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full animate-pulse"></span>}
               </button>
-              <button className="hover:text-primary transition-colors flex items-center justify-center p-1 rounded-full">
+              <button
+                onClick={() => setView("utilities")}
+                title="Utilities & Wallet"
+                className="hover:text-primary transition-colors flex items-center justify-center p-1 rounded-full"
+              >
                 <span className="material-symbols-outlined">account_balance_wallet</span>
               </button>
+
+              {showNotifications && (
+                <div className="absolute right-0 top-12 w-80 glass-card bg-[#0e1511]/95 border border-white/10 rounded-2xl p-4 shadow-2xl z-[100] space-y-3">
+                  <div className="flex justify-between items-center border-b border-white/10 pb-2">
+                    <span className="text-xs font-bold text-white uppercase tracking-wider">Notifications</span>
+                    <button onClick={() => setShowNotifications(false)} className="text-on-surface-variant hover:text-white">
+                      <span className="material-symbols-outlined text-sm">close</span>
+                    </button>
+                  </div>
+                  {alerts.length > 0 ? (
+                    alerts.map((a, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => { setShowNotifications(false); setView("budgets"); }}
+                        className="w-full text-left p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs hover:bg-red-500/20 transition-colors"
+                      >
+                        <p className="font-bold text-red-400">{a.category} Budget Exceeded</p>
+                        <p className="text-on-surface-variant mt-0.5">Overspent by {currency(a.overBy)}</p>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="p-3 rounded-xl bg-white/5 text-xs text-on-surface-variant">
+                      All budgets are on track! Check your Credit Card Bills or Utilities for upcoming dues.
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             <div className="w-px h-6 bg-white/10 mx-2 hidden sm:block"></div>
             <div className="flex items-center gap-3">
@@ -664,8 +755,8 @@ export default function Home() {
                 <p className="text-[10px] text-primary">Level 9 Trader</p>
               </div>
               <img
-                className="w-8 h-8 rounded-full border border-primary/20 object-cover"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBVI8nxjFxE2iDtGjxxFTmCV0pJnLVgfzB3BxKnh1Q1miH_JIFBqYxAT7G5AF2NyqbHGkOXHp8zNeNBjFpq9QXCTxB9WRQSYB6y-cNtwV721JDEMH3R-rESaIyR8WOQ0AO1WIUEz1NyDDwbmjrLbmjoHqs8hw90KQgt56U0uT-_dLdcP-9K-5tf9T9kYTEiqVNIfPhKSd7jk1FtAljQz2UTriL-UiOA7d4RcCWqDNDPzd1XBHAKIlcMU_XJ_xZLcPYcex7jNvdzgCVq"
+                className="w-8 h-8 rounded-full border border-primary/20 object-cover bg-white/5"
+                src="/aplogfi.png"
                 alt="Status Badge"
               />
               <button
@@ -700,12 +791,24 @@ export default function Home() {
 
         {/* Main Canvas Body */}
         <section className="flex-1 pt-6 pb-20 lg:pt-20 px-4 md:px-8 max-w-7xl w-full mx-auto space-y-8 overflow-y-auto">
-
+          {error && (
+            <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-4 text-xs">
+              <span className="text-red-400 font-semibold">Sync Warning: {error}</span>
+              <button
+                onClick={() => void refreshAll()}
+                disabled={loading}
+                className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-white font-bold"
+              >
+                {loading ? "Retrying..." : "Retry"}
+              </button>
+            </div>
+          )}
 
           {view === "dashboard" && (
             <DashboardView
               summary={summary}
               expenses={expenses}
+              creditScore={creditScore}
               onAddExpense={() => setActiveModal("expense")}
               onInvestNow={() => setActiveModal("investment")}
               onGoalProgress={() => setView("goals")}
@@ -723,6 +826,8 @@ export default function Home() {
               summary={summary}
               onOpenAddModal={() => setActiveModal("expense")}
               onDeleteExpense={handleDeleteExpense}
+              onAddExpense={handleAddExpenseDirect}
+              onViewReports={() => setView("reports")}
               monthlySalary={session?.user?.monthlyIncome ?? 150000}
             />
           )}
@@ -733,21 +838,34 @@ export default function Home() {
               expenses={expenses}
               alerts={alerts}
               onOpenAddModal={() => setActiveModal("budget")}
+              onDeleteBudget={handleDeleteBudget}
+              onViewAllAlerts={() => setView("expenses")}
               onApplyOptimization={async () => {
-                // Mock applying optimal budget limits
                 if (budgets.length > 0) {
                   const targetBudget = budgets[0];
                   if (!targetBudget) return;
-                  await apiRequest(`/budgets`, {
-                    method: "POST",
+                  const nextLimit = Math.max(1000, targetBudget.limitAmount - 2000);
+                  await apiRequest(`/budgets/${targetBudget.id}`, {
+                    method: "PUT",
                     body: JSON.stringify({
                       category: targetBudget.category,
-                      limitAmount: Math.max(1000, targetBudget.limitAmount - 2000),
+                      limitAmount: nextLimit,
                       month: targetBudget.month
                     })
                   }, session.token);
-                  await refreshAll();
+                  showToast(`Optimized ${targetBudget.category} budget to ${currency(nextLimit)}!`);
+                } else {
+                  await apiRequest(`/budgets`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                      category: "Food",
+                      limitAmount: 12000,
+                      month: new Date().toISOString().slice(0, 7)
+                    })
+                  }, session.token);
+                  showToast("Created optimized Food budget (₹12,000)!");
                 }
+                await refreshAll();
               }}
             />
           )}
@@ -756,6 +874,8 @@ export default function Home() {
             <GoalsView
               goals={goals}
               onOpenAddModal={() => setActiveModal("goal")}
+              onUpdateGoal={handleUpdateGoal}
+              onDeleteGoal={handleDeleteGoal}
             />
           )}
 
@@ -764,11 +884,18 @@ export default function Home() {
               investments={investments}
               onOpenAddModal={() => setActiveModal("investment")}
               onBuyHolding={handleBuyHolding}
+              onDeleteInvestment={handleDeleteInvestment}
+              onDiversify={() => setView("mutual-funds")}
             />
           )}
 
           {view === "credit" && (
-            <CreditView token={session.token} expenses={expenses} />
+            <CreditView
+              token={session.token}
+              expenses={expenses}
+              onBuyGold={handleBuyHolding}
+              onAddExpense={handleAddExpenseDirect}
+            />
           )}
 
           {view === "credit-simulator" && (
@@ -846,9 +973,16 @@ export default function Home() {
             <SettingsView
               session={session}
               onUpdateUser={handleUpdateUser}
+              onComparePlans={() => setView("pricing")}
             />
           )}
         </section>
+
+        {globalToast && (
+          <div className="fixed bottom-6 right-6 z-[120] glass-card border border-primary/30 px-5 py-3 rounded-xl text-xs font-semibold text-primary shadow-2xl">
+            {globalToast}
+          </div>
+        )}
 
         {/* Mobile FAB */}
         <button
@@ -1117,6 +1251,7 @@ function ModalForm({ onSubmit, onClose, children }: { onSubmit: (data: Record<st
 function DashboardView({
   summary,
   expenses,
+  creditScore,
   onAddExpense,
   onInvestNow,
   onGoalProgress,
@@ -1125,28 +1260,44 @@ function DashboardView({
 }: {
   summary: DashboardSummary | null;
   expenses: Expense[];
+  creditScore: number;
   onAddExpense: () => void;
   onInvestNow: () => void;
   onGoalProgress: () => void;
   onNavigate: (view: View) => void;
   onNavigateToUtility: (tab: "mobile" | "electricity" | "water" | "dth" | "gas" | "fastag" | "upi-qr") => void;
 }) {
+  const [trendRange, setTrendRange] = useState<"6m" | "1y">("6m");
   const aggregatedNetWorth = (summary?.totalIncome ?? 0) - (summary?.totalExpenses ?? 0) + (summary?.portfolioValue ?? 0);
+  const totalIncome = summary?.totalIncome ?? 150000;
+  const savings = summary?.savings ?? 0;
+  const savingsPct = totalIncome > 0 ? Math.max(0, Math.min(100, Math.round((savings / totalIncome) * 100))) : 0;
   
   // Custom Sparkline coordinate generation based on trendData
-  const trendData = summary?.monthlyTrend || [
-    { month: "Jan", income: 150000, expenses: 105000, savings: 45000 },
-    { month: "Feb", income: 150000, expenses: 95000, savings: 55000 },
-    { month: "Mar", income: 150000, expenses: 110000, savings: 40000 },
-    { month: "Apr", income: 150000, expenses: 115000, savings: 35000 },
-    { month: "May", income: 150000, expenses: 98000, savings: 52000 },
-    { month: "Jun", income: 150000, expenses: 102000, savings: 48000 }
-  ];
+  const baseTrendData = summary?.monthlyTrend && summary.monthlyTrend.length >= 2
+    ? summary.monthlyTrend
+    : [
+        { month: "Jan", income: 150000, expenses: 105000, savings: 45000 },
+        { month: "Feb", income: 150000, expenses: 95000, savings: 55000 },
+        { month: "Mar", income: 150000, expenses: 110000, savings: 40000 },
+        { month: "Apr", income: 150000, expenses: 115000, savings: 35000 },
+        { month: "May", income: 150000, expenses: 98000, savings: 52000 },
+        { month: "Jun", income: 150000, expenses: 102000, savings: 48000 }
+      ];
+
+  const trendData = trendRange === "1y"
+    ? [
+        { month: "Jul", income: totalIncome, expenses: Math.round(totalIncome * 0.62), savings: Math.round(totalIncome * 0.38) },
+        { month: "Aug", income: totalIncome, expenses: Math.round(totalIncome * 0.58), savings: Math.round(totalIncome * 0.42) },
+        { month: "Sep", income: totalIncome, expenses: Math.round(totalIncome * 0.65), savings: Math.round(totalIncome * 0.35) },
+        ...baseTrendData
+      ]
+    : baseTrendData;
 
   const maxVal = Math.max(...trendData.map((d) => Math.max(d.expenses, d.savings, 1)));
   const pointsActual = trendData
     .map((d, i) => {
-      const x = (i / (trendData.length - 1)) * 900 + 50;
+      const x = (i / Math.max(1, trendData.length - 1)) * 900 + 50;
       const y = 220 - (d.expenses / maxVal) * 150;
       return `${x},${y}`;
     })
@@ -1187,18 +1338,18 @@ function DashboardView({
       <div className="col-span-12 md:col-span-6 xl:col-span-3">
         <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
           <p className="text-on-surface-variant font-label-md text-xs uppercase tracking-wider mb-2 font-medium">Monthly Savings</p>
-          <h2 className="font-headline-md text-2xl font-bold text-on-surface">{currency(summary?.savings ?? 45000)}</h2>
+          <h2 className="font-headline-md text-2xl font-bold text-on-surface">{currency(summary?.savings ?? 0)}</h2>
           <div className="mt-4 w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-primary h-full rounded-full" style={{ width: "85%" }}></div>
+            <div className="bg-primary h-full rounded-full" style={{ width: `${savingsPct}%` }}></div>
           </div>
-          <p className="mt-2 text-[11px] text-on-surface-variant">85% of monthly goal reached</p>
+          <p className="mt-2 text-[11px] text-on-surface-variant">{savingsPct}% of monthly income saved</p>
         </div>
       </div>
 
       <div className="col-span-12 md:col-span-6 xl:col-span-3">
         <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
           <p className="text-on-surface-variant font-label-md text-xs uppercase tracking-wider mb-2 font-medium">Portfolio value</p>
-          <h2 className="font-headline-md text-2xl font-bold text-on-surface">{currency(summary?.portfolioValue ?? 815000)}</h2>
+          <h2 className="font-headline-md text-2xl font-bold text-on-surface">{currency(summary?.portfolioValue ?? 0)}</h2>
           <div className="mt-4 flex items-center gap-2">
             <span className="px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded text-[10px] font-bold">STOCKS</span>
             <span className="px-2 py-0.5 bg-secondary-container/40 text-secondary border border-white/10 rounded text-[10px] font-bold">CRYPTO</span>
@@ -1210,8 +1361,10 @@ function DashboardView({
         <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
           <p className="text-on-surface-variant font-label-md text-xs uppercase tracking-wider mb-2 font-medium">Credit Score</p>
           <div className="flex items-baseline gap-2">
-            <h2 className="font-headline-md text-2xl font-bold text-on-surface">785</h2>
-            <span className="text-primary font-bold text-xs">Excellent</span>
+            <h2 className="font-headline-md text-2xl font-bold text-on-surface">{creditScore}</h2>
+            <span className="text-primary font-bold text-xs">
+              {creditScore >= 800 ? "Exceptional" : creditScore >= 740 ? "Excellent" : creditScore >= 670 ? "Good" : "Fair"}
+            </span>
           </div>
           <div className="mt-4 flex items-center gap-1.5">
             <div className="w-2 h-2 rounded-full bg-error/40"></div>
@@ -1278,9 +1431,13 @@ function DashboardView({
               <h3 className="font-headline-md text-lg font-bold text-on-surface">Spending Trends</h3>
               <p className="text-on-surface-variant text-xs">Performance comparison vs last quarter</p>
             </div>
-            <select className="bg-surface-container-low border border-white/10 rounded-lg text-xs text-on-surface focus:ring-primary focus:border-primary px-3 py-1.5 outline-none">
-              <option>Last 6 Months</option>
-              <option>Last Year</option>
+            <select
+              value={trendRange}
+              onChange={(e) => setTrendRange(e.target.value as "6m" | "1y")}
+              className="bg-surface-container-low border border-white/10 rounded-lg text-xs text-on-surface focus:ring-primary focus:border-primary px-3 py-1.5 outline-none"
+            >
+              <option value="6m">Recent Cycle</option>
+              <option value="1y">Last Year</option>
             </select>
           </div>
           <div className="flex-1 w-full relative">

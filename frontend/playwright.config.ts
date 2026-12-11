@@ -4,12 +4,12 @@ export default defineConfig({
   testDir: "./tests",
   webServer: {
     command: "npm run dev",
-    url: "http://localhost:3000",
+    url: "http://localhost:7000",
     reuseExistingServer: true,
     timeout: 120_000
   },
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://localhost:7000",
     trace: "on-first-retry"
   },
   projects: [

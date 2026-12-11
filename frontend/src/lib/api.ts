@@ -14,6 +14,20 @@ export interface Session {
   };
 }
 
+export function getStoredSession(): Session | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem("finsphere.session");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Session;
+    if (!parsed?.token || !parsed?.user) return null;
+    return parsed;
+  } catch {
+    localStorage.removeItem("finsphere.session");
+    return null;
+  }
+}
+
 export async function apiRequest<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,

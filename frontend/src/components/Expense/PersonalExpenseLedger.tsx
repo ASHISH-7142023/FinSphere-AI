@@ -9,6 +9,7 @@ interface PersonalExpenseLedgerProps {
   expenses: Expense[];
   onOpenAddModal: () => void;
   onDeleteExpense: (id: string) => Promise<void>;
+  onViewReports?: () => void;
   monthlySalary: number;
 }
 
@@ -38,6 +39,7 @@ export default function PersonalExpenseLedger({
   expenses,
   onOpenAddModal,
   onDeleteExpense,
+  onViewReports,
   monthlySalary,
 }: PersonalExpenseLedgerProps) {
   const [search, setSearch] = useState("");
@@ -273,7 +275,10 @@ export default function PersonalExpenseLedger({
               Based on your last 30 days, you've optimized travel costs by <span className="text-white font-semibold">12%</span> using corporate wire transfers. We recommend reviewing your dining category, which is trending <span className="text-white font-semibold">15% higher</span> than your peer average.
             </p>
           </div>
-          <button className="mt-4 md:mt-0 px-4 py-2 border border-primary/30 text-primary hover:bg-primary/5 rounded-xl transition-all text-xs font-bold flex-shrink-0">
+          <button
+            onClick={onViewReports}
+            className="mt-4 md:mt-0 px-4 py-2 border border-primary/30 text-primary hover:bg-primary/5 rounded-xl transition-all text-xs font-bold flex-shrink-0"
+          >
             View Analysis Report
           </button>
         </div>

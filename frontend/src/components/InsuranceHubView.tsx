@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
+import { getStoredSession } from "@/lib/api";
 
 interface Policy {
   id: string;
@@ -23,13 +24,7 @@ export default function InsuranceHubView({
   expenses?: any[];
   onAddExpense?: (amount: number, category: string, description: string) => Promise<void>;
 }) {
-  const [session] = useState(() => {
-    if (typeof window !== "undefined") {
-      const raw = localStorage.getItem("finsphere.session");
-      if (raw) return JSON.parse(raw);
-    }
-    return null;
-  });
+  const [session] = useState(() => getStoredSession());
 
   const income = session?.user?.monthlyIncome || 150000;
 
@@ -71,6 +66,7 @@ export default function InsuranceHubView({
   const [showClaimModal, setShowClaimModal] = useState<Policy | null>(null);
   const [claimSuccess, setClaimSuccess] = useState(false);
   const [calculatedPremium, setCalculatedPremium] = useState<number | null>(null);
+  const [toastMsg, setToastMsg] = useState("");
 
   const filteredPolicies = activeTab === "all" ? dynamicPolicies : dynamicPolicies.filter((p) => p.type === activeTab);
 
@@ -101,7 +97,8 @@ export default function InsuranceHubView({
     const policy = dynamicPolicies.find((p) => p.id === id);
     if (policy && onAddExpense) {
       await onAddExpense(policy.premium, "Health", `Insurance Renewal: ${policy.title}`);
-      alert(`Policy "${policy.title}" successfully renewed!`);
+      setToastMsg(`Policy "${policy.title}" successfully renewed for ₹${policy.premium.toLocaleString()}!`);
+      setTimeout(() => setToastMsg(""), 3500);
     }
   };
 
@@ -166,9 +163,9 @@ export default function InsuranceHubView({
                   onChange={(e) => setCalculatorState((prev) => ({ ...prev, coverAmount: Number(e.target.value) }))}
                   className="w-full bg-[#0e1511] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-on-surface focus:ring-1 focus:ring-primary"
                 >
-                  <option value={1000000}>₹10,000,000 (10 Lakh)</option>
-                  <option value={5000000}>₹5,000,000 (50 Lakh)</option>
-                  <option value={10000000}>₹10,000,000 (1 Crore)</option>
+                  <option value={1000000}>₹10,00,000 (10 Lakh)</option>
+                  <option value={5000000}>₹50,00,000 (50 Lakh)</option>
+                  <option value={10000000}>₹1,00,00,000 (1 Crore)</option>
                 </select>
               </div>
 
@@ -253,7 +250,7 @@ export default function InsuranceHubView({
                       <p className="text-xs text-on-surface-variant mt-0.5">Provider: {p.provider}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xl font-bold text-primary">₹{(p.premium * 80).toLocaleString()}<span className="text-[10px] text-on-surface-variant font-medium">/mo</span></p>
+                      <p className="text-xl font-bold text-primary">₹{p.premium.toLocaleString()}<span className="text-[10px] text-on-surface-variant font-medium">/mo</span></p>
                     </div>
                   </div>
 
@@ -268,7 +265,7 @@ export default function InsuranceHubView({
                     </div>
                     <div className="hidden md:block">
                       <p className="text-[10px] text-on-surface-variant uppercase font-semibold">Deductible</p>
-                      <p className="font-bold text-white mt-0.5">₹{(p.deductible * 80).toLocaleString()}</p>
+                      <p className="font-bold text-white mt-0.5">₹{p.deductible.toLocaleString()}</p>
                     </div>
                   </div>
 
@@ -304,7 +301,7 @@ export default function InsuranceHubView({
             className="glass-card w-full max-w-md p-6 rounded-3xl z-10 relative space-y-4"
           >
             <div className="flex justify-between items-center mb-2">
-              <h3 className="font-bold text-white text-base">File Claim Claim Request</h3>
+              <h3 className="font-bold text-white text-base">File Claim Request</h3>
               <button onClick={() => setShowClaimModal(null)} className="text-on-surface-variant hover:text-white transition-colors">
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -357,6 +354,11 @@ export default function InsuranceHubView({
         </div>
       )}
 
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-[120] glass-card border border-primary/30 px-5 py-3 rounded-xl text-xs font-semibold text-primary shadow-2xl">
+          {toastMsg}
+        </div>
+      )}
     </div>
   );
 }

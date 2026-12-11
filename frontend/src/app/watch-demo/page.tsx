@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import ThreeJsHeroVisual from "@/components/ThreeJsHeroVisual";
 
 export default function WatchDemoPage() {
   const router = useRouter();
+  const videoContainerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(72); // 1:12 in seconds
   const [volume, setVolume] = useState(75);
@@ -50,6 +51,22 @@ export default function WatchDemoPage() {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  };
+
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    setCurrentTime(Math.round(ratio * duration));
+  };
+
+  const handleToggleFullscreen = () => {
+    const el = videoContainerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+    } else {
+      void el.requestFullscreen?.();
+    }
   };
 
   const handleScheduleSubmit = (e: React.FormEvent) => {
@@ -98,7 +115,7 @@ export default function WatchDemoPage() {
       {/* Main Content Area */}
       <main className="relative flex-1 flex flex-col lg:flex-row items-center justify-center gap-8 p-6 md:p-12 z-10 max-w-7xl mx-auto w-full">
         {/* Main Video Card */}
-        <div className="w-full lg:flex-1 aspect-video glass-panel rounded-3xl overflow-hidden shadow-2xl video-container group relative border border-white/10 bg-white/[0.02] backdrop-blur-xl">
+        <div ref={videoContainerRef} className="w-full lg:flex-1 aspect-video glass-panel rounded-3xl overflow-hidden shadow-2xl video-container group relative border border-white/10 bg-white/[0.02] backdrop-blur-xl">
           {/* Video Poster/Thumbnail */}
           <div className="absolute inset-0 z-0">
             <div
@@ -150,7 +167,7 @@ export default function WatchDemoPage() {
             isPlaying ? "opacity-0 hover:opacity-100 translate-y-0" : "opacity-100"
           }`}>
             {/* Timeline Progress Bar */}
-            <div className="relative h-1.5 w-full bg-white/10 rounded-full mb-4 cursor-pointer group/progress">
+            <div onClick={handleSeek} className="relative h-1.5 w-full bg-white/10 rounded-full mb-4 cursor-pointer group/progress">
               <div
                 className="absolute top-0 left-0 h-full bg-primary rounded-full relative"
                 style={{ width: `${(currentTime / duration) * 100}%` }}
@@ -179,9 +196,15 @@ export default function WatchDemoPage() {
                 </span>
                 {/* Volume Slider */}
                 <div className="flex items-center gap-2 ml-2">
-                  <span className="material-symbols-outlined text-xs text-white/60">
-                    {volume === 0 ? "volume_off" : volume < 50 ? "volume_down" : "volume_up"}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setVolume((v) => (v === 0 ? 75 : 0))}
+                    className="text-white/60 hover:text-primary transition-colors flex items-center"
+                  >
+                    <span className="material-symbols-outlined text-xs">
+                      {volume === 0 ? "volume_off" : volume < 50 ? "volume_down" : "volume_up"}
+                    </span>
+                  </button>
                   <input
                     type="range"
                     min="0"
@@ -198,9 +221,14 @@ export default function WatchDemoPage() {
                   <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
                   HD 4K
                 </div>
-                <span className="material-symbols-outlined text-white hover:text-primary cursor-pointer transition-colors text-xl">
-                  fullscreen
-                </span>
+                <button
+                  type="button"
+                  onClick={handleToggleFullscreen}
+                  title="Toggle Fullscreen"
+                  className="text-white hover:text-primary transition-colors flex items-center"
+                >
+                  <span className="material-symbols-outlined text-xl">fullscreen</span>
+                </button>
               </div>
             </div>
           </div>

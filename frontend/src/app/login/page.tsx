@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { apiRequest, type Session } from "@/lib/api";
+import { apiRequest, getStoredSession, type Session } from "@/lib/api";
 
 function LoginCardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const signupParam = searchParams.get("signup") === "true";
+  const resetSuccessParam = searchParams.get("reset_success") === "true";
   
   const [isRegister, setIsRegister] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,7 +66,7 @@ function LoginCardContent() {
     const name = formData.get("name") as string;
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
-    const monthlyIncome = String(Number(formData.get("monthlyIncome")));
+    const monthlyIncome = Number(formData.get("monthlyIncome")) || 150000;
 
     try {
       const session = await apiRequest<Session>("/auth/register", {
@@ -101,24 +102,13 @@ function LoginCardContent() {
     setSelectedOAuthEmail(email);
 
     // Simulate realistic OAuth validation handshake
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    const password = "OAuthVerified@123";
-    const monthlyIncome = "150000";
+    await new Promise((resolve) => setTimeout(resolve, 800));
 
     try {
-      let session;
-      try {
-        session = await apiRequest<Session>("/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ email, password }),
-        });
-      } catch {
-        session = await apiRequest<Session>("/auth/register", {
-          method: "POST",
-          body: JSON.stringify({ name, email, password, monthlyIncome }),
-        });
-      }
+      const session = await apiRequest<Session>("/auth/oauth", {
+        method: "POST",
+        body: JSON.stringify({ name, email }),
+      });
 
       localStorage.setItem("finsphere.session", JSON.stringify(session));
       router.push("/");
@@ -148,6 +138,12 @@ function LoginCardContent() {
             <h2 className="font-heading text-2xl font-bold text-white mt-4 text-center">Welcome Back</h2>
             <p className="text-on-surface-variant text-xs mt-1 text-center">Please enter your details to sign in.</p>
           </div>
+
+          {resetSuccessParam && (
+            <div className="mb-4 p-3 rounded-xl bg-primary/10 border border-primary/30 text-primary text-xs font-semibold text-center">
+              Password reset successful! Please sign in with your new password.
+            </div>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -656,8 +652,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     // If already logged in, redirect to dashboard
-    const raw = localStorage.getItem("finsphere.session");
-    if (raw) {
+    if (getStoredSession()) {
       router.push("/");
     }
   }, [router]);

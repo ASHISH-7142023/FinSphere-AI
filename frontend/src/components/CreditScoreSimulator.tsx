@@ -53,6 +53,7 @@ export default function CreditScoreSimulator({ token, expenses }: CreditScoreSim
     { timestamp: new Date().toLocaleTimeString(), action: "Simulator Initialized", score: baseScore }
   ]);
   const [showHistory, setShowHistory] = useState(false);
+  const [toastMsg, setToastMsg] = useState("");
 
   // Calculated simulated score
   const [simulatedScore, setSimulatedScore] = useState(baseScore);
@@ -92,6 +93,19 @@ export default function CreditScoreSimulator({ token, expenses }: CreditScoreSim
   useEffect(() => {
     setSimulatedScore(totalProjectedScore);
   }, [totalProjectedScore]);
+
+  // Load saved profile if present
+  useEffect(() => {
+    let active = true;
+    apiRequest<{ profile: { utilization: number; paymentHistory: number; creditAge: number } | null; estimatedScore: number }>("/credit-profile", {}, token)
+      .then((res) => {
+        if (active && res.profile) {
+          setSimulatedScore(res.estimatedScore);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [token]);
 
   // Log score updates to history
   const logAction = (actionName: string, finalScore: number) => {
@@ -162,10 +176,12 @@ export default function CreditScoreSimulator({ token, expenses }: CreditScoreSim
       }, token);
 
       logAction("Saved simulated profile to database", totalProjectedScore);
-      alert("Simulated credit profile successfully synced with Experian database!");
+      setToastMsg("Simulated credit profile synced with database!");
+      setTimeout(() => setToastMsg(""), 3500);
     } catch (err) {
       console.error(err);
-      alert("Profile updated in local simulator mode.");
+      setToastMsg("Profile updated in local simulator mode.");
+      setTimeout(() => setToastMsg(""), 3500);
     } finally {
       setLoading(false);
     }
@@ -724,6 +740,11 @@ export default function CreditScoreSimulator({ token, expenses }: CreditScoreSim
           </div>
         </div>
       </section>
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-[120] glass-card border border-primary/30 px-5 py-3 rounded-xl text-xs font-semibold text-primary shadow-2xl">
+          {toastMsg}
+        </div>
+      )}
     </div>
   );
 }

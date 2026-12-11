@@ -2,6 +2,10 @@ import bcrypt from "bcryptjs";
 import { nanoid } from "nanoid";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DEFAULT_DB_PATH = path.resolve(__dirname, "../inmemory_db.json");
 export function makeId(prefix) {
     return `${prefix}_${nanoid(10)}`;
 }
@@ -14,8 +18,10 @@ export class InMemoryStore {
     creditProfiles = [];
     khataContacts = [];
     khataEntries = [];
-    dbPath = path.resolve(process.cwd(), "inmemory_db.json");
-    constructor() {
+    dbPath = DEFAULT_DB_PATH;
+    persist;
+    constructor(options) {
+        this.persist = options?.persist ?? !process.env.VITEST;
         this.load();
     }
     seed() {
@@ -55,6 +61,8 @@ export class InMemoryStore {
         }
     }
     save() {
+        if (!this.persist)
+            return;
         try {
             const data = {
                 users: this.users,
@@ -135,6 +143,12 @@ export class InMemoryStore {
         return this.budgets.filter((item) => item.userId === userId);
     }
     async createBudget(budget) {
+        const existing = this.budgets.find((b) => b.userId === budget.userId && b.category === budget.category && b.month === budget.month);
+        if (existing) {
+            existing.limitAmount = budget.limitAmount;
+            this.save();
+            return existing;
+        }
         const newBudget = {
             id: makeId("bud"),
             ...budget
