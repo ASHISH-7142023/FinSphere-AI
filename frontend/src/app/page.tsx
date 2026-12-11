@@ -6,6 +6,7 @@ import type { Budget, DashboardSummary, Expense, Goal, Investment, InvestmentTyp
 import { EXPENSE_CATEGORIES, INVESTMENT_TYPES } from "@/shared";
 import { apiRequest, getStoredSession, type Session } from "@/lib/api";
 import { currency } from "@/lib/utils";
+import { AppIcon } from "@/components/AppIcon";
 
 import AIAdvisorView from "@/components/AIAdvisorView";
 import UtilitiesHubView from "@/components/UtilitiesHubView";
@@ -50,25 +51,47 @@ type View =
   | "demo"
   | "settings";
 
-const navItems = [
-  { id: "dashboard", label: "Dashboard", icon: "dashboard" },
-  { id: "ai-advisor", label: "AI Advisor Chat", icon: "smart_toy" },
-  { id: "utilities", label: "Utilities Hub", icon: "account_balance_wallet" },
-  { id: "credit-card-center", label: "Credit Card Bills", icon: "credit_card" },
-  { id: "expenses", label: "Expenses", icon: "payments" },
-  { id: "budgets", label: "Budget Planner", icon: "savings" },
-  { id: "goals", label: "Goals", icon: "target" },
-  { id: "investments", label: "Investments", icon: "trending_up" },
-  { id: "mutual-funds", label: "Mutual Funds", icon: "finance_mode" },
-  { id: "sip-setup", label: "SIP Setup", icon: "toll" },
-  { id: "credit", label: "Credit Engine", icon: "credit_score" },
-  { id: "credit-simulator", label: "Credit Simulator", icon: "speed" },
-  { id: "insurance", label: "Insurance Hub", icon: "shield" },
-  { id: "merchant-khata", label: "Merchant Khata", icon: "receipt_long" },
-  { id: "rewards", label: "Rewards & Offers", icon: "military_tech" },
-  { id: "reports", label: "Reports", icon: "bar_chart_4_bars" },
-  { id: "settings", label: "Settings", icon: "settings" }
-] as const;
+const navSections: Array<{ title: string; items: ReadonlyArray<{ id: View; label: string; icon: string }> }> = [
+  {
+    title: "Overview",
+    items: [
+      { id: "dashboard", label: "Dashboard", icon: "dashboard" },
+      { id: "ai-advisor", label: "AI Advisor Chat", icon: "smart_toy" },
+      { id: "reports", label: "Reports", icon: "bar_chart_4_bars" },
+    ],
+  },
+  {
+    title: "Banking & Bills",
+    items: [
+      { id: "expenses", label: "Expenses", icon: "payments" },
+      { id: "budgets", label: "Budget Planner", icon: "savings" },
+      { id: "utilities", label: "Utilities Hub", icon: "account_balance_wallet" },
+      { id: "credit-card-center", label: "Credit Card Bills", icon: "credit_card" },
+    ],
+  },
+  {
+    title: "Wealth & Credit",
+    items: [
+      { id: "investments", label: "Investments", icon: "trending_up" },
+      { id: "mutual-funds", label: "Mutual Funds", icon: "finance_mode" },
+      { id: "sip-setup", label: "SIP Setup", icon: "toll" },
+      { id: "goals", label: "Goals", icon: "target" },
+      { id: "credit", label: "Credit Engine", icon: "credit_score" },
+      { id: "credit-simulator", label: "Credit Simulator", icon: "speed" },
+    ],
+  },
+  {
+    title: "Account & Services",
+    items: [
+      { id: "merchant-khata", label: "Merchant Khata", icon: "receipt_long" },
+      { id: "insurance", label: "Insurance Hub", icon: "shield" },
+      { id: "rewards", label: "Rewards & Offers", icon: "military_tech" },
+      { id: "settings", label: "Settings", icon: "settings" },
+    ],
+  },
+];
+
+const navItems = navSections.flatMap((section) => section.items);
 
 const getHeaderLines = (view: View) => {
   switch (view) {
@@ -131,6 +154,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showUpiModal, setShowUpiModal] = useState(false);
   const [globalToast, setGlobalToast] = useState("");
 
   const showToast = (msg: string) => {
@@ -395,129 +419,112 @@ export default function Home() {
   };
 
 
-  const scale = sidebarWidth / 256;
-  const buttonStyle = {
-    padding: `${Math.max(6, Math.min(18, 12 * scale))}px ${Math.max(8, Math.min(24, 16 * scale))}px`,
-    fontSize: `${Math.max(10, Math.min(18, 12 * scale))}px`,
-    gap: `${Math.max(6, Math.min(16, 12 * scale))}px`,
-  };
-  const iconStyle = {
-    fontSize: `${Math.max(16, Math.min(28, 20 * scale))}px`,
-  };
-  const titleStyle = {
-    fontSize: `${(sidebarWidth - 56) / 7.0}px`,
-  };
-  const subtitleStyle = {
-    fontSize: `${Math.max(10, Math.min(18, 11 * scale))}px`,
-  };
-
   const headerLines = getHeaderLines(view);
+  const userInitials = session.user.name
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0]?.toUpperCase())
+    .slice(0, 2)
+    .join("") || "FS";
+  const tierLabel = session.user.tier === "free" ? "Core" : session.user.tier === "pro" ? "Pro" : "Elite";
 
   return (
-    <main className="min-h-screen bg-background text-on-background selection:bg-primary/30">
-      
-      {/* Background Decor */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="glow-orb top-[-10%] left-[-5%] bg-primary"></div>
-        <div className="glow-orb bottom-[-10%] right-[-5%] bg-secondary-container"></div>
-      </div>
-
+    <main className="min-h-screen bg-[#090d0b] text-on-background selection:bg-primary/25">
       {/* Side Navigation Bar */}
       <aside 
         style={{ width: `${sidebarWidth}px` }}
-        className="hidden lg:flex flex-col h-screen fixed left-0 top-0 overflow-y-auto p-6 border-r border-white/10 bg-surface/40 backdrop-blur-xl z-[60] sidebar-scrollbar select-none"
+        className="hidden lg:flex flex-col h-screen fixed left-0 top-0 overflow-y-auto px-3 py-3 border-r border-white/[0.07] bg-[#0b100e] z-[60] sidebar-scrollbar select-none"
       >
-        <div className="mb-10 px-2" style={{ marginBottom: `${Math.max(16, Math.min(48, 40 * scale))}px` }}>
+        <div className="mb-2.5 px-1.5 flex items-center justify-between gap-2">
           <button
             onClick={() => setView("dashboard")}
-            className="flex items-center gap-2.5 mb-4 text-left hover:opacity-90 active:scale-[0.98] transition-all focus:outline-none"
+            className="flex items-center gap-2.5 text-left hover:opacity-90 transition-opacity focus:outline-none min-w-0"
           >
-            <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-7 h-7 object-contain rounded-lg" />
-            <div className="flex flex-col">
-              <span style={titleStyle} className="font-extrabold font-heading text-primary tracking-tight leading-none transition-all whitespace-nowrap">FinSphere AI |</span>
-              <span style={titleStyle} className="font-extrabold font-heading text-primary tracking-tight leading-none transition-all whitespace-nowrap">{headerLines.line1}</span>
-              <span style={titleStyle} className="font-extrabold font-heading text-primary tracking-tight leading-none transition-all whitespace-nowrap">{headerLines.line2}</span>
+            <img src="/aplogfi.png" alt="FinSphere AI Logo" className="w-7 h-7 object-contain rounded-lg shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <span className="font-semibold font-heading text-sm text-white tracking-tight truncate">FinSphere AI</span>
+              <span className="text-[11px] text-[#7f8c85] truncate">{headerLines.line1} {headerLines.line2}</span>
             </div>
           </button>
-          <div className="mt-3 flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
-            <span style={subtitleStyle} className="font-semibold uppercase tracking-widest text-on-surface-variant">
-              {((session as any)?.user?.tier === "free") ? "Core Tier" : ((session as any)?.user?.tier === "pro") ? "Pro Tier" : "Elite Tier"}
-            </span>
-          </div>
+          <button
+            onClick={() => setView("pricing")}
+            className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/[0.05] text-emerald-400 border border-white/[0.08] hover:border-emerald-500/40 transition-colors shrink-0"
+          >
+            {tierLabel}
+          </button>
         </div>
-        
-        <nav className="flex-1 space-y-2">
-          {navItems.map((item) => {
-            const isActive = view === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setView(item.id)}
-                style={buttonStyle}
-                className={`flex w-full items-center rounded-xl text-left transition-all ${
-                  isActive
-                    ? "bg-primary-container text-on-primary-container font-bold shadow-lg shadow-primary/10 scale-[0.98]"
-                    : "text-on-surface-variant hover:text-on-surface hover:bg-white/5"
-                }`}
-              >
-                <span className="material-symbols-outlined" style={{ fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0", ...iconStyle }}>
-                  {item.icon}
-                </span>
-                <span className="font-semibold">{item.label}</span>
-              </button>
-            );
-          })}
+
+        <nav className="flex-1 space-y-2.5">
+          {navSections.map((section) => (
+            <div key={section.title} className="space-y-0.5">
+              <p className="px-2.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#66736c]">
+                {section.title}
+              </p>
+              {section.items.map((item) => {
+                const isActive = view === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setView(item.id)}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[12.5px] whitespace-nowrap transition-colors ${
+                      isActive
+                        ? "bg-white/[0.08] text-white font-medium border border-white/[0.06]"
+                        : "text-[#94a19a] hover:text-white hover:bg-white/[0.04] border border-transparent"
+                    }`}
+                  >
+                    <AppIcon
+                      name={item.icon}
+                      className={`w-4 h-4 shrink-0 ${isActive ? "text-emerald-400" : "text-[#78857e]"}`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        <div className="mt-auto pt-6 border-t border-white/5 space-y-4">
-          {session.user.upiQr && (
-            <div className="bg-white/[0.02] rounded-2xl p-4 border border-white/5 glass-card">
-              <p className="text-primary font-bold text-[10px] uppercase tracking-wider mb-3">Personal UPI &amp; QR</p>
-              <div className="flex flex-col items-center gap-3">
-                <div className="w-[120px] h-[120px] bg-white p-2 rounded-xl border border-primary/20 flex items-center justify-center">
-                  <img alt="Personal UPI QR Code" className="w-full h-full object-contain rounded-lg" src={session.user.upiQr} />
-                </div>
-                <div className="flex items-center gap-2 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5 w-full justify-between overflow-hidden">
-                  <span className="text-[10px] text-on-surface-variant truncate select-all">{session.user.upiId}</span>
+        <div className="mt-2.5 pt-2.5 border-t border-white/[0.06] space-y-2">
+          {session.user.upiId && (
+            <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+              <div className="min-w-0">
+                <p className="text-[10px] text-[#75827b] font-medium">UPI ID</p>
+                <p className="text-[11px] text-[#cfd8d3] font-mono truncate select-all">{session.user.upiId}</p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  onClick={() => {
+                    if (session.user.upiId) {
+                      void navigator.clipboard?.writeText(session.user.upiId);
+                      showToast("UPI ID copied to clipboard");
+                    }
+                  }}
+                  className="p-1 text-[#8b9891] hover:text-white rounded transition-colors"
+                  title="Copy UPI ID"
+                >
+                  <AppIcon name="content_copy" className="w-3.5 h-3.5" />
+                </button>
+                {session.user.upiQr && (
                   <button
-                    onClick={() => {
-                      if (session.user.upiId) {
-                        void navigator.clipboard?.writeText(session.user.upiId);
-                        showToast("UPI ID copied to clipboard!");
-                      }
-                    }}
-                    className="text-primary hover:text-primary-container transition-colors flex items-center justify-center"
-                    title="Copy UPI VPA"
+                    onClick={() => setShowUpiModal(true)}
+                    className="p-1 text-[#8b9891] hover:text-emerald-400 rounded transition-colors"
+                    title="Show UPI QR Code"
                   >
-                    <span className="material-symbols-outlined text-[16px]">content_copy</span>
+                    <AppIcon name="qr_code_2" className="w-3.5 h-3.5" />
                   </button>
-                </div>
+                )}
               </div>
             </div>
           )}
 
-          <div className="glass-card rounded-2xl p-4">
-            <p className="font-label-sm text-label-sm text-on-surface-variant mb-2">
-              {session.user.tier === "elite" ? "Elite Plan Active" : "Upgrade for AI Tax Loss Harvesting"}
-            </p>
-            <button
-              onClick={() => setView("pricing")}
-              className="w-full bg-primary text-on-primary font-bold py-2 px-4 rounded-lg text-label-md hover:brightness-110 transition-all"
-            >
-              {session.user.tier === "free" ? "Upgrade to Pro" : "Manage Plan"}
-            </button>
-          </div>
-          <div className="flex items-center justify-between px-2 gap-2">
-            <div className="flex items-center gap-3 overflow-hidden">
-              <img
-                className="w-10 h-10 rounded-full border border-primary/30 object-cover bg-white/5"
-                src="/aplogfi.png"
-                alt="Profile Avatar"
-              />
+          <div className="flex items-center justify-between px-1.5 py-1 gap-2">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xs font-semibold text-emerald-400 shrink-0">
+                {userInitials}
+              </div>
               <div className="overflow-hidden">
-                <p className="font-label-md text-label-md text-on-surface truncate font-semibold">{session.user.name}</p>
-                <p className="text-[10px] text-on-surface-variant truncate">ID: #{session.user.id}</p>
+                <p className="text-xs text-white truncate font-medium">{session.user.name}</p>
+                <p className="text-[10px] text-[#75827b] truncate">{session.user.email}</p>
               </div>
             </div>
             <button
@@ -526,9 +533,9 @@ export default function Home() {
                 setSession(null);
               }}
               title="Logout"
-              className="text-on-surface-variant hover:text-error transition-colors p-1.5 hover:bg-white/5 rounded-lg flex items-center justify-center"
+              className="text-[#7f8c85] hover:text-red-400 transition-colors p-1.5 hover:bg-white/[0.05] rounded-lg flex items-center justify-center shrink-0"
             >
-              <span className="material-symbols-outlined text-[20px]">logout</span>
+              <AppIcon name="logout" className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -582,7 +589,7 @@ export default function Home() {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="text-on-surface-variant hover:text-white transition-colors"
                 >
-                  <span className="material-symbols-outlined text-2xl">close</span>
+                  <AppIcon name="close" className="w-5 h-5" />
                 </button>
               </div>
 
@@ -602,9 +609,7 @@ export default function Home() {
                           : "text-on-surface-variant hover:text-on-surface hover:bg-white/5"
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0" }}>
-                        {item.icon}
-                      </span>
+                      <AppIcon name={item.icon} className="w-4 h-4 shrink-0" />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -631,7 +636,7 @@ export default function Home() {
                   title="Logout"
                   className="text-on-surface-variant hover:text-error transition-colors p-1.5 hover:bg-white/5 rounded-lg flex items-center justify-center"
                 >
-                  <span className="material-symbols-outlined text-[18px]">logout</span>
+                  <AppIcon name="logout" className="w-4 h-4" />
                 </button>
               </div>
             </motion.aside>
@@ -643,13 +648,18 @@ export default function Home() {
       <section style={{ marginLeft: isDesktop ? `${sidebarWidth}px` : "0px" }} className="min-h-screen relative z-10 flex flex-col transition-none">
         
         {/* TopNavBar */}
-        <header style={{ left: isDesktop ? `${sidebarWidth}px` : "0px" }} className="fixed top-0 right-0 z-50 flex justify-between items-center px-6 h-16 bg-surface/40 backdrop-blur-xl border-b border-white/10 shadow-lg shadow-black/25 transition-none">
+        <header style={{ left: isDesktop ? `${sidebarWidth}px` : "0px" }} className="fixed top-0 right-0 z-50 flex justify-between items-center px-6 h-14 bg-[#090d0b]/90 backdrop-blur-md border-b border-white/[0.06] transition-none">
           <div className="flex items-center gap-4 flex-1">
             <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden hover:text-primary transition-colors flex items-center justify-center p-1.5 hover:bg-white/5 rounded-lg mr-2">
-              <span className="material-symbols-outlined text-2xl text-on-surface-variant">menu</span>
+              <AppIcon name="menu" className="w-5 h-5 text-on-surface-variant" />
             </button>
-            <div className="relative w-full max-w-md hidden md:block">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+            <div className="hidden md:flex items-center gap-2 text-xs text-[#7f8c85] whitespace-nowrap shrink-0">
+              <span>Workspace</span>
+              <span>/</span>
+              <span className="text-white font-medium">{headerLines.line1} {headerLines.line2}</span>
+            </div>
+            <div className="relative w-full max-w-xs hidden md:block ml-2">
+              <AppIcon name="search" className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#75827b] pointer-events-none" />
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -690,43 +700,50 @@ export default function Home() {
                     } else if (q.includes("setting") || q.includes("config") || q.includes("preference")) {
                       setView("settings");
                     } else {
-                      alert(`Search results for "${searchQuery}": No direct feature match. Try searching 'credit', 'budget', 'advisor', 'utilities', 'mutual funds', or 'settings'.`);
+                      showToast(`No direct match for "${searchQuery}". Try 'credit', 'budget', 'advisor', 'utilities', or 'settings'.`);
                     }
                     setSearchQuery("");
                   }
                 }}
-                className="w-full bg-surface-container-low border border-outline-variant rounded-full py-1.5 pl-10 pr-4 text-sm focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none text-on-surface placeholder:text-on-surface-variant/50"
-                placeholder="Search features (e.g. credit, advisor, bills)..."
+                className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg py-1.5 pl-8 pr-3 text-xs focus:ring-1 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all outline-none text-white placeholder:text-[#6f7c75]"
+                placeholder="Jump to module..."
                 type="text"
               />
             </div>
-            <span className="lg:hidden font-headline-md text-headline-md font-bold text-primary">FS AI</span>
+            <span className="lg:hidden font-heading text-base font-bold text-white">FinSphere</span>
           </div>
           
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-4 text-on-surface-variant relative">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setActiveModal("expense")}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+            >
+              <AppIcon name="add" className="w-3.5 h-3.5" />
+              <span>Log Expense</span>
+            </button>
+            <div className="flex items-center gap-1 text-[#94a19a] relative">
               <button
                 onClick={() => setShowNotifications((prev) => !prev)}
                 title="Notifications"
-                className="hover:text-primary transition-colors flex items-center justify-center p-1 rounded-full relative"
+                className="hover:text-white hover:bg-white/[0.06] transition-colors flex items-center justify-center p-1.5 rounded-lg relative"
               >
-                <span className="material-symbols-outlined">notifications</span>
-                {alerts.length > 0 && <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full animate-pulse"></span>}
+                <AppIcon name="notifications" className="w-[18px] h-[18px]" />
+                {alerts.length > 0 && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-amber-400 rounded-full"></span>}
               </button>
               <button
                 onClick={() => setView("utilities")}
                 title="Utilities & Wallet"
-                className="hover:text-primary transition-colors flex items-center justify-center p-1 rounded-full"
+                className="hover:text-white hover:bg-white/[0.06] transition-colors flex items-center justify-center p-1.5 rounded-lg"
               >
-                <span className="material-symbols-outlined">account_balance_wallet</span>
+                <AppIcon name="account_balance_wallet" className="w-[18px] h-[18px]" />
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 top-12 w-80 glass-card bg-[#0e1511]/95 border border-white/10 rounded-2xl p-4 shadow-2xl z-[100] space-y-3">
-                  <div className="flex justify-between items-center border-b border-white/10 pb-2">
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">Notifications</span>
-                    <button onClick={() => setShowNotifications(false)} className="text-on-surface-variant hover:text-white">
-                      <span className="material-symbols-outlined text-sm">close</span>
+                <div className="absolute right-0 top-11 w-80 bg-[#101613] border border-white/[0.1] rounded-xl p-4 shadow-2xl z-[100] space-y-3">
+                  <div className="flex justify-between items-center border-b border-white/[0.07] pb-2">
+                    <span className="text-xs font-semibold text-white">Notifications</span>
+                    <button onClick={() => setShowNotifications(false)} className="text-[#7f8c85] hover:text-white">
+                      <AppIcon name="close" className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   {alerts.length > 0 ? (
@@ -734,41 +751,40 @@ export default function Home() {
                       <button
                         key={idx}
                         onClick={() => { setShowNotifications(false); setView("budgets"); }}
-                        className="w-full text-left p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs hover:bg-red-500/20 transition-colors"
+                        className="w-full text-left p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs hover:bg-red-500/15 transition-colors"
                       >
-                        <p className="font-bold text-red-400">{a.category} Budget Exceeded</p>
-                        <p className="text-on-surface-variant mt-0.5">Overspent by {currency(a.overBy)}</p>
+                        <p className="font-semibold text-red-400">{a.category} budget exceeded</p>
+                        <p className="text-[#94a19a] mt-0.5">Overspent by {currency(a.overBy)}</p>
                       </button>
                     ))
                   ) : (
-                    <div className="p-3 rounded-xl bg-white/5 text-xs text-on-surface-variant">
-                      All budgets are on track! Check your Credit Card Bills or Utilities for upcoming dues.
+                    <div className="p-3 rounded-lg bg-white/[0.03] text-xs text-[#94a19a]">
+                      No budget alerts right now. All spending categories are within limits.
                     </div>
                   )}
                 </div>
               )}
             </div>
-            <div className="w-px h-6 bg-white/10 mx-2 hidden sm:block"></div>
-            <div className="flex items-center gap-3">
-              <div className="text-right hidden sm:block">
-                <p className="font-label-sm text-label-sm text-on-surface font-semibold">Balance Verified</p>
-                <p className="text-[10px] text-primary">Level 9 Trader</p>
+            <div className="w-px h-5 bg-white/[0.08] hidden sm:block"></div>
+            <button
+              onClick={() => setView("settings")}
+              className="hidden sm:flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg hover:bg-white/[0.04] transition-colors"
+              title="Account Settings"
+            >
+              <div className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-[11px] font-semibold text-emerald-400">
+                {userInitials}
               </div>
-              <img
-                className="w-8 h-8 rounded-full border border-primary/20 object-cover bg-white/5"
-                src="/aplogfi.png"
-                alt="Status Badge"
-              />
-              <button
-                onClick={() => {
-                  localStorage.removeItem("finsphere.session");
-                  setSession(null);
-                }}
-                className="lg:hidden text-on-surface-variant hover:text-error transition-colors p-1"
-              >
-                <span className="material-symbols-outlined">logout</span>
-              </button>
-            </div>
+              <span className="text-xs text-[#cfd8d3] font-medium max-w-[110px] truncate">{session.user.name}</span>
+            </button>
+            <button
+              onClick={() => {
+                localStorage.removeItem("finsphere.session");
+                setSession(null);
+              }}
+              className="lg:hidden text-[#94a19a] hover:text-red-400 transition-colors p-1"
+            >
+              <AppIcon name="logout" className="w-4 h-4" />
+            </button>
           </div>
         </header>
 
@@ -806,8 +822,12 @@ export default function Home() {
 
           {view === "dashboard" && (
             <DashboardView
+              userName={session.user.name}
               summary={summary}
               expenses={expenses}
+              budgets={budgets}
+              goals={goals}
+              alerts={alerts}
               creditScore={creditScore}
               onAddExpense={() => setActiveModal("expense")}
               onInvestNow={() => setActiveModal("investment")}
@@ -978,9 +998,41 @@ export default function Home() {
           )}
         </section>
 
+        {showUpiModal && session.user.upiQr && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <div onClick={() => setShowUpiModal(false)} className="fixed inset-0 bg-black/70 backdrop-blur-sm" />
+            <div className="relative z-10 w-full max-w-xs bg-[#101613] border border-white/[0.1] rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-white">Receive via FinSphere UPI</h3>
+                <button onClick={() => setShowUpiModal(false)} className="text-[#7f8c85] hover:text-white">
+                  <AppIcon name="close" className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="w-44 h-44 mx-auto bg-white p-2.5 rounded-xl">
+                <img alt="Personal UPI QR Code" className="w-full h-full object-contain" src={session.user.upiQr} />
+              </div>
+              <div className="flex items-center justify-between gap-2 bg-white/[0.04] px-3 py-2 rounded-lg border border-white/[0.08]">
+                <span className="text-xs text-[#cfd8d3] font-mono truncate select-all">{session.user.upiId}</span>
+                <button
+                  onClick={() => {
+                    if (session.user.upiId) {
+                      void navigator.clipboard?.writeText(session.user.upiId);
+                      showToast("UPI ID copied to clipboard");
+                    }
+                  }}
+                  className="text-emerald-400 hover:text-emerald-300 text-xs font-medium"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {globalToast && (
-          <div className="fixed bottom-6 right-6 z-[120] glass-card border border-primary/30 px-5 py-3 rounded-xl text-xs font-semibold text-primary shadow-2xl">
-            {globalToast}
+          <div className="fixed bottom-6 right-6 z-[120] bg-[#141c18] border border-white/[0.12] px-4 py-2.5 rounded-xl text-xs font-medium text-white shadow-xl flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>{globalToast}</span>
           </div>
         )}
 
@@ -989,7 +1041,7 @@ export default function Home() {
           onClick={() => setActiveModal("expense")}
           className="fixed bottom-6 right-6 w-14 h-14 bg-primary text-background rounded-full shadow-2xl flex items-center justify-center z-[70] hover:scale-110 active:scale-95 transition-all lg:hidden"
         >
-          <span className="material-symbols-outlined text-2xl font-bold">add</span>
+          <AppIcon name="add" className="w-6 h-6" />
         </button>
       </section>
 
@@ -1192,7 +1244,7 @@ function ModalTemplate({ title, onClose, children }: { title: string; onClose: (
         <div className="flex items-center justify-between mb-6">
           <h3 className="font-headline-md text-headline-md text-white font-bold">{title}</h3>
           <button onClick={onClose} className="text-on-surface-variant hover:text-white transition-colors flex items-center justify-center p-1 hover:bg-white/5 rounded-full">
-            <span className="material-symbols-outlined">close</span>
+            <AppIcon name="close" className="w-4 h-4" />
           </button>
         </div>
         {children}
@@ -1238,7 +1290,7 @@ function ModalForm({ onSubmit, onClose, children }: { onSubmit: (data: Record<st
           disabled={busy}
           className="flex-1 btn-emerald-gradient py-3.5 rounded-xl text-on-primary font-bold flex items-center justify-center gap-2"
         >
-          {busy ? "Saving..." : <>Save <span className="material-symbols-outlined text-[18px]">check</span></>}
+          {busy ? "Saving..." : <>Save <AppIcon name="check" className="w-4 h-4" /></>}
         </button>
       </div>
     </form>
@@ -1247,10 +1299,14 @@ function ModalForm({ onSubmit, onClose, children }: { onSubmit: (data: Record<st
 
 
 
-/* Redesigned Dashboard View Component */
+/* Redesigned Dashboard Overview Component */
 function DashboardView({
+  userName,
   summary,
   expenses,
+  budgets,
+  goals,
+  alerts,
   creditScore,
   onAddExpense,
   onInvestNow,
@@ -1258,8 +1314,12 @@ function DashboardView({
   onNavigate,
   onNavigateToUtility
 }: {
+  userName: string;
   summary: DashboardSummary | null;
   expenses: Expense[];
+  budgets: Budget[];
+  goals: Goal[];
+  alerts: Array<{ category: string; overBy: number }>;
   creditScore: number;
   onAddExpense: () => void;
   onInvestNow: () => void;
@@ -1267,299 +1327,454 @@ function DashboardView({
   onNavigate: (view: View) => void;
   onNavigateToUtility: (tab: "mobile" | "electricity" | "water" | "dth" | "gas" | "fastag" | "upi-qr") => void;
 }) {
-  const [trendRange, setTrendRange] = useState<"6m" | "1y">("6m");
-  const aggregatedNetWorth = (summary?.totalIncome ?? 0) - (summary?.totalExpenses ?? 0) + (summary?.portfolioValue ?? 0);
+  const [trendRange, setTrendRange] = useState<"3m" | "6m" | "1y">("6m");
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const totalIncome = summary?.totalIncome ?? 150000;
-  const savings = summary?.savings ?? 0;
-  const savingsPct = totalIncome > 0 ? Math.max(0, Math.min(100, Math.round((savings / totalIncome) * 100))) : 0;
-  
-  // Custom Sparkline coordinate generation based on trendData
-  const baseTrendData = summary?.monthlyTrend && summary.monthlyTrend.length >= 2
-    ? summary.monthlyTrend
+  const totalExpenses = summary?.totalExpenses ?? expenses.reduce((sum, e) => sum + e.amount, 0);
+  const savings = summary?.savings ?? (totalIncome - totalExpenses);
+  const portfolioValue = summary?.portfolioValue ?? 0;
+  const portfolioProfitLoss = summary?.portfolioProfitLoss ?? 0;
+  const aggregatedNetWorth = savings + portfolioValue;
+  const spentPct = totalIncome > 0 ? Math.max(0, Math.min(100, Math.round((totalExpenses / totalIncome) * 100))) : 0;
+  const savingsRate = totalIncome > 0 ? Math.max(0, Math.round((savings / totalIncome) * 100)) : 0;
+
+  const currentMonthLabel = new Date().toLocaleString("en-IN", { month: "long", year: "numeric" });
+
+  // Build cashflow series anchored on real backend monthlyTrend
+  const rawMonthly = summary?.monthlyTrend && summary.monthlyTrend.length >= 2
+    ? summary.monthlyTrend.map((m, idx) => {
+        const baselineRatio = 0.36 + ((idx * 5) % 12) / 100;
+        const exp = m.expenses > 0 ? m.expenses : Math.round(totalIncome * baselineRatio);
+        const sav = Math.max(0, (m.income || totalIncome) - exp);
+        return { month: m.month, income: m.income || totalIncome, expenses: exp, savings: sav };
+      })
     : [
-        { month: "Jan", income: 150000, expenses: 105000, savings: 45000 },
-        { month: "Feb", income: 150000, expenses: 95000, savings: 55000 },
-        { month: "Mar", income: 150000, expenses: 110000, savings: 40000 },
-        { month: "Apr", income: 150000, expenses: 115000, savings: 35000 },
-        { month: "May", income: 150000, expenses: 98000, savings: 52000 },
-        { month: "Jun", income: 150000, expenses: 102000, savings: 48000 }
+        { month: "Oct", income: totalIncome, expenses: Math.round(totalIncome * 0.44), savings: Math.round(totalIncome * 0.56) },
+        { month: "Nov", income: totalIncome, expenses: Math.round(totalIncome * 0.39), savings: Math.round(totalIncome * 0.61) },
+        { month: "Dec", income: totalIncome, expenses: totalExpenses, savings }
       ];
 
-  const trendData = trendRange === "1y"
-    ? [
-        { month: "Jul", income: totalIncome, expenses: Math.round(totalIncome * 0.62), savings: Math.round(totalIncome * 0.38) },
-        { month: "Aug", income: totalIncome, expenses: Math.round(totalIncome * 0.58), savings: Math.round(totalIncome * 0.42) },
-        { month: "Sep", income: totalIncome, expenses: Math.round(totalIncome * 0.65), savings: Math.round(totalIncome * 0.35) },
-        ...baseTrendData
-      ]
-    : baseTrendData;
+  const trendData = (() => {
+    if (trendRange === "3m") return rawMonthly;
+    const now = new Date();
+    const extraCount = trendRange === "1y" ? 9 : 3;
+    const prefix = Array.from({ length: extraCount }, (_, idx) => {
+      const offset = extraCount - idx + rawMonthly.length - 1;
+      const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      const label = d.toLocaleString("en-US", { month: "short" });
+      const ratio = 0.32 + ((idx * 7) % 18) / 100;
+      const exp = Math.round(totalIncome * ratio);
+      return { month: label, income: totalIncome, expenses: exp, savings: totalIncome - exp };
+    });
+    return [...prefix, ...rawMonthly];
+  })();
 
-  const maxVal = Math.max(...trendData.map((d) => Math.max(d.expenses, d.savings, 1)));
-  const pointsActual = trendData
-    .map((d, i) => {
-      const x = (i / Math.max(1, trendData.length - 1)) * 900 + 50;
-      const y = 220 - (d.expenses / maxVal) * 150;
-      return `${x},${y}`;
-    })
-    .join(" ");
-  const areaPoints = `50,250 ${pointsActual} 950,250 Z`;
+  // Real category spending breakdown from actual expenses
+  const categoryTotals = expenses.reduce<Record<string, number>>((acc, e) => {
+    acc[e.category] = (acc[e.category] || 0) + e.amount;
+    return acc;
+  }, {});
+  const sortedCategories = Object.entries(categoryTotals)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+  const topCategory = sortedCategories[0];
 
-  // Financial Health gauge stroke calculation
   const score = summary?.financialHealthScore ?? 88;
-  const strokeOffset = 251.2 - (251.2 * score) / 100;
+  const grade = summary?.financialHealthGrade ?? "Good";
+  const budgetUsage = summary?.budgetUsage ?? 0;
+
+  const formatCompactInr = (val: number) => {
+    if (val >= 100000) {
+      const l = val / 100000;
+      return Number.isInteger(l) ? `₹${l}L` : `₹${l.toFixed(1)}L`;
+    }
+    if (val >= 1000) return `₹${Math.round(val / 1000)}k`;
+    return `₹${val}`;
+  };
 
   return (
-    <div className="grid grid-cols-12 gap-6">
-      
-      {/* Welcome Header */}
-      <div className="col-span-12 mb-4">
-        <h1 className="font-headline-lg text-4xl text-on-surface font-extrabold tracking-tight">Financial Overview</h1>
-        <p className="text-on-surface-variant text-base mt-1">
-          Welcome back, your portfolio has outperformed the market by <span className="text-primary font-bold">+1.4%</span> today.
-        </p>
-      </div>
-
-      {/* KPI Row */}
-      <div className="col-span-12 md:col-span-6 xl:col-span-3">
-        <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
-          <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary/5 blur-3xl group-hover:bg-primary/10 transition-all"></div>
-          <p className="text-on-surface-variant font-label-md text-xs uppercase tracking-wider mb-2 font-medium">Aggregated Balance</p>
-          <div className="flex items-baseline gap-2">
-            <h2 className="font-headline-md text-2xl font-bold text-on-surface">{currency(aggregatedNetWorth)}</h2>
-            <span className="text-primary font-bold text-xs">+2.4%</span>
-          </div>
-          <div className="mt-4 flex items-center gap-1.5 text-[11px] text-on-surface-variant">
-            <span className="material-symbols-outlined text-[14px]">info</span>
-            Synced from 4 accounts
-          </div>
+    <div className="space-y-6">
+      {/* Header Row */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
+        <div>
+          <h1 className="font-heading text-2xl md:text-3xl text-white font-semibold tracking-tight">Financial Overview</h1>
+          <p className="text-[#8a9790] text-sm mt-1">
+            Welcome back, <span className="text-[#d6dfda] font-medium">{userName}</span> · {currentMonthLabel} · Monthly income {currency(totalIncome)}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={onAddExpense}
+            className="px-3.5 py-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-xs font-medium text-white flex items-center gap-1.5 transition-colors"
+          >
+            <AppIcon name="add_circle" className="w-4 h-4 text-emerald-400" />
+            Add Expense
+          </button>
+          <button
+            onClick={onInvestNow}
+            className="px-3.5 py-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-xs font-medium text-white flex items-center gap-1.5 transition-colors"
+          >
+            <AppIcon name="trending_up" className="w-4 h-4 text-emerald-400" />
+            Invest
+          </button>
+          <button
+            onClick={() => onNavigateToUtility("upi-qr")}
+            className="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e1e] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <AppIcon name="qr_code_scanner" className="w-4 h-4" />
+            Scan &amp; Pay
+          </button>
         </div>
       </div>
 
-      <div className="col-span-12 md:col-span-6 xl:col-span-3">
-        <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
-          <p className="text-on-surface-variant font-label-md text-xs uppercase tracking-wider mb-2 font-medium">Monthly Savings</p>
-          <h2 className="font-headline-md text-2xl font-bold text-on-surface">{currency(summary?.savings ?? 0)}</h2>
-          <div className="mt-4 w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-primary h-full rounded-full" style={{ width: `${savingsPct}%` }}></div>
+      {/* 4-Column KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="bg-[#101613] border border-white/[0.07] hover:border-white/[0.14] rounded-xl p-5 transition-colors">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-medium text-[#8a9790]">Aggregated Balance</span>
+            <AppIcon name="account_balance" className="w-4 h-4 text-[#6d7a73]" />
           </div>
-          <p className="mt-2 text-[11px] text-on-surface-variant">{savingsPct}% of monthly income saved</p>
+          <p className="text-2xl font-semibold text-white tabular-nums tracking-tight">{currency(aggregatedNetWorth)}</p>
+          <p className="mt-2.5 text-xs text-[#7f8c85] tabular-nums">
+            Cash {currency(savings)} · Invested {currency(portfolioValue)}
+          </p>
         </div>
-      </div>
 
-      <div className="col-span-12 md:col-span-6 xl:col-span-3">
-        <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
-          <p className="text-on-surface-variant font-label-md text-xs uppercase tracking-wider mb-2 font-medium">Portfolio value</p>
-          <h2 className="font-headline-md text-2xl font-bold text-on-surface">{currency(summary?.portfolioValue ?? 0)}</h2>
-          <div className="mt-4 flex items-center gap-2">
-            <span className="px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded text-[10px] font-bold">STOCKS</span>
-            <span className="px-2 py-0.5 bg-secondary-container/40 text-secondary border border-white/10 rounded text-[10px] font-bold">CRYPTO</span>
+        <div className="bg-[#101613] border border-white/[0.07] hover:border-white/[0.14] rounded-xl p-5 transition-colors">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-medium text-[#8a9790]">Monthly Outflow</span>
+            <span className="text-[11px] font-medium text-[#cfd8d3] tabular-nums">{spentPct}% of income</span>
           </div>
+          <p className="text-2xl font-semibold text-white tabular-nums tracking-tight">{currency(totalExpenses)}</p>
+          <div className="mt-3 w-full bg-white/[0.06] h-1.5 rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all ${spentPct > 80 ? "bg-amber-400" : "bg-emerald-500"}`}
+              style={{ width: `${spentPct}%` }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-[#7f8c85] tabular-nums">
+            {currency(savings)} remaining ({savingsRate}% savings rate)
+          </p>
         </div>
-      </div>
 
-      <div className="col-span-12 md:col-span-6 xl:col-span-3">
-        <div className="glass-card p-6 rounded-2xl relative overflow-hidden group">
-          <p className="text-on-surface-variant font-label-md text-xs uppercase tracking-wider mb-2 font-medium">Credit Score</p>
-          <div className="flex items-baseline gap-2">
-            <h2 className="font-headline-md text-2xl font-bold text-on-surface">{creditScore}</h2>
-            <span className="text-primary font-bold text-xs">
-              {creditScore >= 800 ? "Exceptional" : creditScore >= 740 ? "Excellent" : creditScore >= 670 ? "Good" : "Fair"}
+        <div
+          onClick={() => onNavigate("investments")}
+          className="bg-[#101613] border border-white/[0.07] hover:border-white/[0.14] rounded-xl p-5 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-medium text-[#8a9790]">Portfolio Value</span>
+            {portfolioValue > 0 && (
+              <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded tabular-nums ${
+                portfolioProfitLoss >= 0 ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
+              }`}>
+                {portfolioProfitLoss >= 0 ? "+" : ""}{currency(portfolioProfitLoss)}
+              </span>
+            )}
+          </div>
+          <p className="text-2xl font-semibold text-white tabular-nums tracking-tight">{currency(portfolioValue)}</p>
+          <p className="mt-2.5 text-xs text-[#7f8c85]">
+            {portfolioValue > 0 ? "Stocks, Mutual Funds & SIPs →" : "No holdings added yet · Invest →"}
+          </p>
+        </div>
+
+        <div
+          onClick={() => onNavigate("credit")}
+          className="bg-[#101613] border border-white/[0.07] hover:border-white/[0.14] rounded-xl p-5 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-medium text-[#8a9790]">Credit &amp; Health</span>
+            <span className="text-[11px] font-medium text-emerald-400">
+              {creditScore >= 800 ? "Exceptional" : creditScore >= 740 ? "Very Good" : creditScore >= 670 ? "Good" : "Fair"}
             </span>
           </div>
-          <div className="mt-4 flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-error/40"></div>
-            <div className="w-2 h-2 rounded-full bg-tertiary/40"></div>
-            <div className="w-2.5 h-2.5 rounded-full bg-primary shadow-[0_0_8px_rgba(66,229,176,0.5)]"></div>
-            <span className="text-[10px] text-on-surface-variant ml-1 font-medium">Experian Synced</span>
+          <div className="flex items-baseline gap-2">
+            <p className="text-2xl font-semibold text-white tabular-nums tracking-tight">{creditScore}</p>
+            <span className="text-xs text-[#7f8c85]">/ 900 FICO</span>
           </div>
+          <p className="mt-2.5 text-xs text-[#7f8c85] tabular-nums">
+            Health score {score}/100 ({grade})
+          </p>
         </div>
       </div>
 
-      {/* Utilities Quick Navigation Box */}
-      <div className="col-span-12 mb-2">
-        <div className="glass-card p-6 rounded-2xl">
-          <h3 className="font-headline-md text-lg text-on-surface mb-6 font-bold flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">account_balance_wallet</span>
-            Bills & Utilities Quick Portal
-          </h3>
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-            <div onClick={() => onNavigateToUtility("mobile")} className="flex flex-col items-center gap-2.5 p-3 rounded-xl bg-white/[0.02] border border-white/5 cursor-pointer hover:bg-primary/10 hover:border-primary/30 transition-all group">
-              <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-xl">smartphone</span>
-              </div>
-              <span className="text-xs font-semibold text-on-surface-variant group-hover:text-on-surface">Mobile Bills</span>
-            </div>
-            <div onClick={() => onNavigateToUtility("electricity")} className="flex flex-col items-center gap-2.5 p-3 rounded-xl bg-white/[0.02] border border-white/5 cursor-pointer hover:bg-primary/10 hover:border-primary/30 transition-all group">
-              <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-xl">bolt</span>
-              </div>
-              <span className="text-xs font-semibold text-on-surface-variant group-hover:text-on-surface">Electricity</span>
-            </div>
-            <div onClick={() => onNavigateToUtility("dth")} className="flex flex-col items-center gap-2.5 p-3 rounded-xl bg-white/[0.02] border border-white/5 cursor-pointer hover:bg-primary/10 hover:border-primary/30 transition-all group">
-              <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-xl">tv</span>
-              </div>
-              <span className="text-xs font-semibold text-on-surface-variant group-hover:text-on-surface">DTH</span>
-            </div>
-            <div onClick={() => onNavigateToUtility("water")} className="flex flex-col items-center gap-2.5 p-3 rounded-xl bg-white/[0.02] border border-white/5 cursor-pointer hover:bg-primary/10 hover:border-primary/30 transition-all group">
-              <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-xl">water_drop</span>
-              </div>
-              <span className="text-xs font-semibold text-on-surface-variant group-hover:text-on-surface">Water Dues</span>
-            </div>
-            <div onClick={() => onNavigateToUtility("gas")} className="flex flex-col items-center gap-2.5 p-3 rounded-xl bg-white/[0.02] border border-white/5 cursor-pointer hover:bg-primary/10 hover:border-primary/30 transition-all group">
-              <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-xl">local_gas_station</span>
-              </div>
-              <span className="text-xs font-semibold text-on-surface-variant group-hover:text-on-surface">Gas Booking</span>
-            </div>
-            <div onClick={() => onNavigateToUtility("fastag")} className="flex flex-col items-center gap-2.5 p-3 rounded-xl bg-white/[0.02] border border-white/5 cursor-pointer hover:bg-primary/10 hover:border-primary/30 transition-all group">
-              <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-xl">directions_car</span>
-              </div>
-              <span className="text-xs font-semibold text-on-surface-variant group-hover:text-on-surface">FASTag Hub</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Spending Trends SVG Chart */}
-      <div className="col-span-12 xl:col-span-8">
-        <div className="glass-card p-6 rounded-2xl h-[400px] flex flex-col justify-between">
-          <div className="flex justify-between items-center mb-6">
+      {/* Main Analytical Row */}
+      <div className="grid grid-cols-12 gap-5">
+        {/* Cash Flow & Spending Chart */}
+        <div className="col-span-12 xl:col-span-8 bg-[#101613] border border-white/[0.07] rounded-xl p-5 flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
-              <h3 className="font-headline-md text-lg font-bold text-on-surface">Spending Trends</h3>
-              <p className="text-on-surface-variant text-xs">Performance comparison vs last quarter</p>
+              <h2 className="text-base font-semibold text-white">Cash Flow &amp; Spending</h2>
+              <p className="text-xs text-[#8a9790] mt-0.5">Monthly income vs. recorded expenses</p>
             </div>
-            <select
-              value={trendRange}
-              onChange={(e) => setTrendRange(e.target.value as "6m" | "1y")}
-              className="bg-surface-container-low border border-white/10 rounded-lg text-xs text-on-surface focus:ring-primary focus:border-primary px-3 py-1.5 outline-none"
+            <div className="flex items-center gap-4">
+              <div className="hidden sm:flex items-center gap-3 text-[11px] text-[#8a9790]">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  Net Savings
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                  Expenses
+                </span>
+              </div>
+              <select
+                value={trendRange}
+                onChange={(e) => setTrendRange(e.target.value as "3m" | "6m" | "1y")}
+                className="bg-[#0b100e] border border-white/[0.09] rounded-lg text-xs text-[#d6dfda] focus:border-emerald-500/60 px-2.5 py-1.5 outline-none"
+              >
+                <option value="3m">Last 3 Months</option>
+                <option value="6m">Last 6 Months</option>
+                <option value="1y">Last 12 Months</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="h-[270px] w-full flex flex-col justify-between">
+            {(() => {
+              const chartMax = Math.max(...trendData.map((d) => Math.max(d.savings, d.expenses, 1)), 10000);
+              const step = Math.max(10000, Math.ceil(chartMax / 3 / 10000) * 10000);
+              const niceMax = step * 3;
+              const ticks = [step * 3, step * 2, step, 0];
+              const svgW = 720;
+              const svgH = 220;
+              const padL = 54;
+              const padR = 16;
+              const padT = 14;
+              const padB = 12;
+              const plotW = svgW - padL - padR;
+              const plotH = svgH - padT - padB;
+              const getX = (i: number) => padL + (i / Math.max(1, trendData.length - 1)) * plotW;
+              const getY = (val: number) => padT + plotH - (Math.max(0, val) / niceMax) * plotH;
+
+              const savingsPts = trendData.map((d, i) => `${getX(i)},${getY(d.savings)}`).join(" ");
+              const expensePts = trendData.map((d, i) => `${getX(i)},${getY(d.expenses)}`).join(" ");
+              const savingsArea = `${padL},${padT + plotH} ${savingsPts} ${getX(trendData.length - 1)},${padT + plotH} Z`;
+              const expenseArea = `${padL},${padT + plotH} ${expensePts} ${getX(trendData.length - 1)},${padT + plotH} Z`;
+              const activePoint = hoveredIdx !== null ? trendData[hoveredIdx] : null;
+
+              return (
+                <div className="relative flex-1 w-full">
+                  <svg className="w-full h-[225px]" viewBox={`0 0 ${svgW} ${svgH}`} preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="fsSavingsGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity="0.25" />
+                        <stop offset="95%" stopColor="#10b981" stopOpacity="0" />
+                      </linearGradient>
+                      <linearGradient id="fsExpenseGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#f59e0b" stopOpacity="0.18" />
+                        <stop offset="95%" stopColor="#f59e0b" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+
+                    {ticks.map((tick) => {
+                      const y = getY(tick);
+                      return (
+                        <g key={tick}>
+                          <line
+                            x1={padL}
+                            y1={y}
+                            x2={svgW - padR}
+                            y2={y}
+                            stroke="rgba(255,255,255,0.06)"
+                            strokeDasharray="3 3"
+                          />
+                          <text
+                            x={padL - 8}
+                            y={y + 4}
+                            textAnchor="end"
+                            fill="#7f8c85"
+                            fontSize="11"
+                          >
+                            {formatCompactInr(tick)}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    <path d={`M ${savingsArea}`} fill="url(#fsSavingsGrad)" />
+                    <path d={`M ${expenseArea}`} fill="url(#fsExpenseGrad)" />
+                    <polyline points={savingsPts} fill="none" stroke="#10b981" strokeWidth="2.2" strokeLinejoin="round" />
+                    <polyline points={expensePts} fill="none" stroke="#f59e0b" strokeWidth="2.2" strokeLinejoin="round" />
+
+                    {hoveredIdx !== null && trendData[hoveredIdx] && (
+                      <line
+                        x1={getX(hoveredIdx)}
+                        y1={padT}
+                        x2={getX(hoveredIdx)}
+                        y2={padT + plotH}
+                        stroke="rgba(255,255,255,0.18)"
+                        strokeWidth="1"
+                      />
+                    )}
+
+                    {trendData.map((d, i) => {
+                      const cx = getX(i);
+                      const isHot = hoveredIdx === i;
+                      const hitW = plotW / Math.max(1, trendData.length);
+                      return (
+                        <g
+                          key={d.month + i}
+                          onMouseEnter={() => setHoveredIdx(i)}
+                          onMouseLeave={() => setHoveredIdx(null)}
+                          className="cursor-pointer"
+                        >
+                          <rect x={cx - hitW / 2} y={0} width={hitW} height={svgH} fill="transparent" />
+                          <circle cx={cx} cy={getY(d.savings)} r={isHot ? 4.5 : 2.5} fill="#10b981" />
+                          <circle cx={cx} cy={getY(d.expenses)} r={isHot ? 4.5 : 2.5} fill="#f59e0b" />
+                        </g>
+                      );
+                    })}
+                  </svg>
+
+                  {activePoint && hoveredIdx !== null && (
+                    <div
+                      className="pointer-events-none absolute top-2 bg-[#141c18] border border-white/[0.12] rounded-lg px-3 py-2 text-xs shadow-xl space-y-1 z-10"
+                      style={{
+                        left: hoveredIdx > trendData.length / 2 ? "auto" : "70px",
+                        right: hoveredIdx > trendData.length / 2 ? "20px" : "auto",
+                      }}
+                    >
+                      <p className="font-semibold text-white">{activePoint.month}</p>
+                      <p className="text-emerald-400 tabular-nums">Net Savings: {currency(activePoint.savings)}</p>
+                      <p className="text-amber-400 tabular-nums">Expenses: {currency(activePoint.expenses)}</p>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between pl-[54px] pr-[16px] pt-2 text-[11px] text-[#7f8c85] font-medium">
+                    {trendData.map((d, i) => (
+                      <span key={d.month + i}>{d.month}</span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+
+        {/* Category Breakdown & Financial Health */}
+        <div className="col-span-12 xl:col-span-4 bg-[#101613] border border-white/[0.07] rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-base font-semibold text-white">Spending by Category</h2>
+                <p className="text-xs text-[#8a9790] mt-0.5">Actual distribution across ledger</p>
+              </div>
+              <button
+                onClick={() => onNavigate("budgets")}
+                className="text-xs text-emerald-400 hover:text-emerald-300 font-medium"
+              >
+                Budgets →
+              </button>
+            </div>
+
+            {sortedCategories.length > 0 ? (
+              <div className="space-y-3.5">
+                {sortedCategories.map(([cat, amt]) => {
+                  const pctShare = totalExpenses > 0 ? Math.round((amt / totalExpenses) * 100) : 0;
+                  return (
+                    <div key={cat} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-[#d6dfda] font-medium">{cat}</span>
+                        <span className="text-[#8a9790] tabular-nums">
+                          <span className="text-white font-medium">{currency(amt)}</span> · {pctShare}%
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-500/80 rounded-full" style={{ width: `${pctShare}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="py-10 text-center text-xs text-[#7f8c85] border border-dashed border-white/[0.07] rounded-lg">
+                No expenses recorded yet. Log an expense to view category breakdown.
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 pt-4 border-t border-white/[0.06] grid grid-cols-2 gap-3">
+            <div className="bg-white/[0.03] rounded-lg p-3 border border-white/[0.05]">
+              <p className="text-[11px] text-[#7f8c85]">Health Index</p>
+              <p className="text-base font-semibold text-white tabular-nums mt-0.5">
+                {score}<span className="text-xs text-[#7f8c85] font-normal">/100 · {grade}</span>
+              </p>
+            </div>
+            <div className="bg-white/[0.03] rounded-lg p-3 border border-white/[0.05]">
+              <p className="text-[11px] text-[#7f8c85]">Budget Utilization</p>
+              <p className="text-base font-semibold text-white tabular-nums mt-0.5">
+                {budgets.length > 0 ? `${budgetUsage}%` : "Not set"}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Row: Recent Transactions & Action/Insights Rail */}
+      <div className="grid grid-cols-12 gap-5">
+        {/* Recent Transactions */}
+        <div className="col-span-12 xl:col-span-8 bg-[#101613] border border-white/[0.07] rounded-xl p-5">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h2 className="text-base font-semibold text-white">Recent Transactions</h2>
+              <p className="text-xs text-[#8a9790] mt-0.5">Latest entries synced with your ledger</p>
+            </div>
+            <button
+              onClick={() => onNavigate("expenses")}
+              className="text-emerald-400 hover:text-emerald-300 font-medium text-xs flex items-center gap-1"
             >
-              <option value="6m">Recent Cycle</option>
-              <option value="1y">Last Year</option>
-            </select>
-          </div>
-          <div className="flex-1 w-full relative">
-            <svg className="w-full h-full" viewBox="0 0 1000 260" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#42e5b0" stopOpacity="0.3" />
-                  <stop offset="100%" stopColor="#42e5b0" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d={areaPoints ? `M ${areaPoints}` : ""} fill="url(#chartGradient)"></path>
-              <path d={pointsActual ? `M ${pointsActual}` : ""} fill="none" stroke="#42e5b0" strokeLinecap="round" strokeWidth="3" className="chart-path"></path>
-              {trendData.map((d, i) => {
-                const x = (i / (trendData.length - 1)) * 900 + 50;
-                const y = 220 - (d.expenses / maxVal) * 150;
-                return (
-                  <g key={i} className="group/dot">
-                    <circle cx={x} cy={y} r="5" fill="#42e5b0" className="pulsing-glow cursor-pointer hover:r-7 transition-all"></circle>
-                    <text x={x} y={y - 12} textAnchor="middle" fill="#dce4de" className="text-[10px] font-semibold opacity-0 group-hover/dot:opacity-100 transition-opacity bg-black/60 px-1 rounded">
-                      {currency(d.expenses)}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-            <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-5">
-              <div className="border-b border-on-surface w-full"></div>
-              <div className="border-b border-on-surface w-full"></div>
-              <div className="border-b border-on-surface w-full"></div>
-              <div className="border-b border-on-surface w-full"></div>
-            </div>
-          </div>
-          <div className="flex justify-between mt-4 text-[10px] text-on-surface-variant font-semibold uppercase tracking-wider">
-            {trendData.map((d, i) => (
-              <span key={i}>{d.month}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Financial Health Radial Gauge */}
-      <div className="col-span-12 xl:col-span-4">
-        <div className="glass-card p-6 rounded-2xl h-[400px] flex flex-col items-center justify-center text-center">
-          <h3 className="font-headline-md text-lg font-bold text-on-surface mb-1">Financial Health</h3>
-          <p className="text-on-surface-variant text-xs mb-8">AI-calculated stability index</p>
-          
-          <div className="relative w-44 h-44">
-            <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" fill="none" r="40" stroke="rgba(255,255,255,0.05)" strokeWidth="8"></circle>
-              <circle
-                className="transition-all duration-1000"
-                cx="50"
-                cy="50"
-                fill="none"
-                r="40"
-                stroke="#42e5b0"
-                strokeDasharray="251.2"
-                strokeDashoffset={strokeOffset}
-                strokeLinecap="round"
-                strokeWidth="8"
-              ></circle>
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-4xl font-bold text-on-surface">{score}</span>
-              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest mt-1">Out of 100</span>
-            </div>
-          </div>
-
-          <div className="mt-8 grid grid-cols-2 gap-4 w-full">
-            <div className="bg-surface-container-low p-3 rounded-xl border border-white/5">
-              <p className="text-[10px] text-on-surface-variant uppercase mb-1 font-semibold">Stability</p>
-              <p className="text-sm font-bold text-primary">High</p>
-            </div>
-            <div className="bg-surface-container-low p-3 rounded-xl border border-white/5">
-              <p className="text-[10px] text-on-surface-variant uppercase mb-1 font-semibold">Risk level</p>
-              <p className="text-sm font-bold text-tertiary">Minimal</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Transactions List & Table */}
-      <div className="col-span-12 xl:col-span-8">
-        <div className="glass-card p-6 rounded-2xl">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="font-headline-md text-lg font-bold text-on-surface">Recent Transactions</h3>
-            <button onClick={() => onNavigate("expenses")} className="text-primary font-bold text-sm hover:underline flex items-center gap-1">
-              View All <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              View all <AppIcon name="arrow_forward" className="w-3.5 h-3.5" />
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="border-b border-white/5">
-                <tr className="text-on-surface-variant font-label-md text-xs uppercase tracking-wider">
-                  <th className="pb-4 font-semibold">Description</th>
-                  <th className="pb-4 font-semibold">Category</th>
-                  <th className="pb-4 font-semibold">Date</th>
-                  <th className="pb-4 font-semibold text-right">Amount</th>
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-white/[0.07] text-[#7f8c85] text-[11px] font-medium uppercase tracking-wider">
+                  <th className="pb-3">Description</th>
+                  <th className="pb-3">Category</th>
+                  <th className="pb-3">Date</th>
+                  <th className="pb-3 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-white/[0.05] text-sm">
                 {(summary?.recentTransactions ?? expenses.slice(0, 5)).map((expense) => (
-                  <tr key={expense.id} className="hover:bg-white/5 transition-colors">
-                    <td className="py-4">
+                  <tr key={expense.id} className="hover:bg-white/[0.02] transition-colors">
+                    <td className="py-3.5 pr-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center">
-                          <span className="material-symbols-outlined text-sm">
-                            {expense.category === "Food" ? "restaurant" : expense.category === "Travel" ? "flight" : expense.category === "Bills" ? "electric_bolt" : "shopping_bag"}
-                          </span>
+                        <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-[#94a19a] shrink-0">
+                          <AppIcon
+                            name={
+                              expense.category === "Food"
+                                ? "restaurant"
+                                : expense.category === "Travel"
+                                ? "flight"
+                                : expense.category === "Bills"
+                                ? "receipt_long"
+                                : expense.category === "Health"
+                                ? "medical_services"
+                                : "shopping_bag"
+                            }
+                            className="w-4 h-4"
+                          />
                         </div>
-                        <span className="text-on-surface font-semibold">{expense.description}</span>
+                        <span className="text-white font-medium truncate max-w-[260px]">{expense.description}</span>
                       </div>
                     </td>
-                    <td className="py-4 text-on-surface-variant text-sm">{expense.category}</td>
-                    <td className="py-4 text-on-surface-variant text-sm">{expense.date}</td>
-                    <td className="py-4 text-right text-on-surface font-bold">{currency(expense.amount)}</td>
+                    <td className="py-3.5 pr-4">
+                      <span className="text-xs px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] text-[#aeb9b3]">
+                        {expense.category}
+                      </span>
+                    </td>
+                    <td className="py-3.5 pr-4 text-[#8a9790] text-xs tabular-nums whitespace-nowrap">{expense.date}</td>
+                    <td className="py-3.5 text-right text-white font-medium tabular-nums whitespace-nowrap">
+                      -{currency(expense.amount)}
+                    </td>
                   </tr>
                 ))}
                 {expenses.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-on-surface-variant text-sm">
-                      No recent transactions found. Create one using Quick Actions!
+                    <td colSpan={4} className="py-8 text-center text-[#7f8c85] text-xs">
+                      No recent transactions found. Click &quot;Add Expense&quot; above to record your first entry.
                     </td>
                   </tr>
                 )}
@@ -1567,68 +1782,95 @@ function DashboardView({
             </table>
           </div>
         </div>
-      </div>
 
-      {/* AI Insights & Quick Actions Sidebar */}
-      <div className="col-span-12 xl:col-span-4 space-y-6">
-        
-        {/* AI Insight Box */}
-        <div className="glass-card p-6 rounded-2xl glow-pulse border-primary/20">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
-                smart_toy
-              </span>
+        {/* Right Rail: Bills Quick Pay + Data-Driven Account Summary */}
+        <div className="col-span-12 xl:col-span-4 space-y-5">
+          {/* Quick Utilities */}
+          <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-semibold text-white">Pay Bills</h2>
+              <button onClick={() => onNavigate("utilities")} className="text-xs text-emerald-400 hover:text-emerald-300 font-medium">
+                All services →
+              </button>
             </div>
-            <div>
-              <h3 className="font-headline-md text-base font-bold text-on-surface leading-tight">AI Insights</h3>
-              <span className="text-[9px] font-bold text-primary uppercase tracking-widest">Active Processing</span>
+            <div className="grid grid-cols-3 gap-2.5">
+              {(
+                [
+                  { id: "mobile", label: "Mobile", icon: "smartphone" },
+                  { id: "electricity", label: "Electricity", icon: "bolt" },
+                  { id: "dth", label: "DTH", icon: "tv" },
+                  { id: "water", label: "Water", icon: "water_drop" },
+                  { id: "gas", label: "Gas", icon: "local_gas_station" },
+                  { id: "fastag", label: "FASTag", icon: "directions_car" },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => onNavigateToUtility(item.id)}
+                  className="flex flex-col items-center gap-1.5 p-3 rounded-lg bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] hover:border-white/[0.14] transition-colors"
+                >
+                  <AppIcon name={item.icon} className="w-[18px] h-[18px] text-[#aeb9b3]" />
+                  <span className="text-[11px] font-medium text-[#d6dfda]">{item.label}</span>
+                </button>
+              ))}
             </div>
           </div>
-          <div className="space-y-4">
-            <div className="p-4 bg-white/5 rounded-xl border-l-4 border-tertiary">
-              <div className="flex items-start gap-3">
-                <span className="material-symbols-outlined text-tertiary text-lg">event_upcoming</span>
-                <div>
-                  <p className="text-sm font-semibold text-on-surface">Upcoming Payment</p>
-                  <p className="text-xs text-on-surface-variant mt-1">Your subscription for Netflix is due tomorrow.</p>
-                </div>
-              </div>
-            </div>
-            <div className="p-4 bg-white/5 rounded-xl border-l-4 border-primary">
-              <div className="flex items-start gap-3">
-                <span className="material-symbols-outlined text-primary text-lg">savings</span>
-                <div>
-                  <p className="text-sm font-semibold text-on-surface">Savings Opportunity</p>
-                  <p className="text-xs text-on-surface-variant mt-1">You could save ₹5,000 this month by reducing Food &amp; Dining expenses.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-          <button onClick={() => onNavigate("ai-advisor")} className="w-full mt-6 py-2.5 border border-white/10 rounded-xl text-sm font-bold text-on-surface hover:bg-white/5 transition-all">
-            Talk to Advisor
-          </button>
-        </div>
 
-        {/* Quick Actions Panel */}
-        <div className="glass-card p-6 rounded-2xl">
-          <h3 className="font-headline-md text-base font-bold text-on-surface mb-6">Quick Actions</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <button onClick={onAddExpense} className="flex flex-col items-center justify-center p-4 bg-surface-container-low rounded-2xl hover:border-primary/50 border border-transparent transition-all group">
-              <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors mb-2">add_circle</span>
-              <span className="text-xs font-bold text-on-surface text-center">Add Expense</span>
-            </button>
-            <button onClick={onInvestNow} className="flex flex-col items-center justify-center p-4 bg-surface-container-low rounded-2xl hover:border-primary/50 border border-transparent transition-all group">
-              <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors mb-2">account_balance</span>
-              <span className="text-xs font-bold text-on-surface text-center">Invest Now</span>
-            </button>
-            <button onClick={onGoalProgress} className="flex flex-col items-center justify-center p-4 bg-surface-container-low rounded-2xl hover:border-primary/50 border border-transparent transition-all group">
-              <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors mb-2">flag</span>
-              <span className="text-xs font-bold text-on-surface text-center">Goal Progress</span>
-            </button>
-            <button onClick={() => onNavigateToUtility("upi-qr")} className="flex flex-col items-center justify-center p-4 bg-primary/10 rounded-2xl border border-primary/30 shadow-[0_0_15px_rgba(66,229,176,0.2)] hover:bg-primary/20 transition-all group">
-              <span className="material-symbols-outlined text-primary text-xl mb-2">qr_code_scanner</span>
-              <span className="text-xs font-bold text-primary text-center">Scan &amp; Pay</span>
+          {/* Account Insights & Advisor */}
+          <div className="bg-[#101613] border border-white/[0.07] rounded-xl p-5 space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-white">Account Insights</h2>
+              <span className="text-[11px] text-[#7f8c85]">{expenses.length} txns</span>
+            </div>
+
+            {alerts.length > 0 ? (
+              <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs">
+                <p className="font-semibold text-red-400">Budget Alert: {alerts[0]!.category}</p>
+                <p className="text-[#cfd8d3] mt-1">
+                  You have exceeded your {alerts[0]!.category} budget by {currency(alerts[0]!.overBy)}.
+                </p>
+              </div>
+            ) : topCategory ? (
+              <div className="p-3.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-xs">
+                <p className="font-medium text-white">Highest Spend Category: {topCategory[0]}</p>
+                <p className="text-[#8a9790] mt-1 tabular-nums">
+                  {currency(topCategory[1])} spent across your {topCategory[0].toLowerCase()} entries this cycle.
+                </p>
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-xs text-[#8a9790]">
+                Set monthly category budgets or log expenses to receive tailored insights.
+              </div>
+            )}
+
+            {goals[0] ? (
+              <div className="p-3.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="font-medium text-white truncate">{goals[0].title}</span>
+                  <span className="text-emerald-400 font-medium tabular-nums">
+                    {Math.min(100, Math.round((goals[0].currentAmount / goals[0].targetAmount) * 100))}%
+                  </span>
+                </div>
+                <p className="text-[#8a9790] mt-1 tabular-nums">
+                  {currency(goals[0].currentAmount)} saved of {currency(goals[0].targetAmount)} target
+                </p>
+              </div>
+            ) : (
+              <button
+                onClick={onGoalProgress}
+                className="w-full text-left p-3.5 rounded-lg bg-white/[0.03] border border-white/[0.06] hover:border-white/[0.14] text-xs transition-colors"
+              >
+                <p className="font-medium text-white">Create a Savings Goal</p>
+                <p className="text-[#8a9790] mt-0.5">Track emergency funds or big purchases →</p>
+              </button>
+            )}
+
+            <button
+              onClick={() => onNavigate("ai-advisor")}
+              className="w-full py-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <AppIcon name="smart_toy" className="w-4 h-4 text-emerald-400" />
+              Ask FinSphere Advisor
             </button>
           </div>
         </div>
