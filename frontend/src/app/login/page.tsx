@@ -652,42 +652,64 @@ export default function LoginPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#090d0b] text-[#dce4de] font-body antialiased relative overflow-x-hidden">
+    <div className="min-h-screen bg-[#0e1511] text-[#dce4de] font-body antialiased relative overflow-x-hidden">
+      {/* Background Orbs & Ambient Photo */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="absolute inset-0 bg-[#0e1511]/80 backdrop-blur-[1px] z-10"></div>
+        <img
+          alt="FinSphere Ambient Background"
+          className="w-full h-full object-cover opacity-20 scale-105"
+          src="/screen.png"
+        />
+        <div className="absolute top-[-10%] left-[-5%] w-[400px] h-[400px] rounded-full bg-primary/20 blur-[100px] opacity-40 z-20"></div>
+        <div className="absolute bottom-[-10%] right-[-5%] w-[400px] h-[400px] rounded-full bg-secondary/10 blur-[100px] opacity-40 z-20"></div>
+      </div>
+
       {/* Main Container */}
       <main className="min-h-screen flex items-center justify-center lg:justify-start relative z-10">
         <div className="w-full min-h-screen flex flex-col lg:flex-row">
           
-          {/* Left Side: Product Overview Panel */}
-          <div className="hidden lg:flex lg:w-3/5 xl:w-2/3 relative items-center justify-center p-12 overflow-hidden bg-[#0b100e] border-r border-white/[0.06]">
+          {/* Left Side: Product Overview Panel with Previous Cinematic Background */}
+          <div className="hidden lg:flex lg:w-3/5 xl:w-2/3 relative items-center justify-center p-12 overflow-hidden bg-black/20 border-r border-white/[0.06]">
+            {/* Cinematic Background Image */}
+            <div className="absolute inset-0 z-0">
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0e1511] via-[#0e1511]/45 to-[#0e1511]/85 z-10"></div>
+              <img
+                alt="FinSphere AI Visualization"
+                className="w-full h-full object-cover opacity-60 scale-105"
+                src="/screen.png"
+              />
+            </div>
+
             <div className="relative z-20 max-w-2xl space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#101613] border border-white/[0.08] text-xs text-emerald-400 font-medium">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#101613]/90 border border-white/[0.1] text-xs text-emerald-400 font-medium">
                 FinSphere Personal Wealth Terminal
               </div>
               <h1 className="font-heading text-4xl xl:text-5xl font-bold text-white leading-tight tracking-tight">
                 Unified visibility across expenses, SIP compounding, and credit health.
               </h1>
-              <p className="font-body text-base text-[#8a9790] max-w-lg leading-relaxed">
+              <p className="font-body text-base text-[#c4d0c9] max-w-lg leading-relaxed">
                 Track real-time budget pacing, simulate FICO-aligned utilization drops, calculate credit card revolving interest vs payoff, and settle utility dues in one place.
               </p>
               
               <div className="pt-4 grid grid-cols-2 gap-4 max-w-xl">
-                <div className="p-4 rounded-xl flex items-center gap-3.5 border border-white/[0.07] bg-[#101613]">
+                <div className="p-4 rounded-xl flex items-center gap-3.5 border border-white/[0.09] bg-[#101613]/90 backdrop-blur-md">
                   <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
                     <AppIcon name="verified_user" className="w-5 h-5" />
                   </div>
                   <div>
                     <p className="font-heading text-xs font-semibold text-white">Session &amp; OTP Verification</p>
-                    <p className="text-[11px] text-[#75827b]">Hashed credentials &amp; token auth</p>
+                    <p className="text-[11px] text-[#8a9790]">Hashed credentials &amp; token auth</p>
                   </div>
                 </div>
                 
-                <div className="p-4 rounded-xl flex items-center gap-3.5 border border-white/[0.07] bg-[#101613]">
+                <div className="p-4 rounded-xl flex items-center gap-3.5 border border-white/[0.09] bg-[#101613]/90 backdrop-blur-md">
                   <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
                     <AppIcon name="speed" className="w-5 h-5" />
                   </div>
                   <div>
                     <p className="font-heading text-xs font-semibold text-white">Deterministic Math</p>
-                    <p className="text-[11px] text-[#75827b]">Live ledger &amp; compounding models</p>
+                    <p className="text-[11px] text-[#8a9790]">Live ledger &amp; compounding models</p>
                   </div>
                 </div>
               </div>
@@ -695,7 +717,7 @@ export default function LoginPage() {
           </div>
 
           {/* Right Side: Login Form with Suspense Wrapper */}
-          <div className="w-full lg:w-2/5 xl:w-1/3 flex items-center justify-center p-6 lg:p-10 z-30 bg-[#090d0b]">
+          <div className="w-full lg:w-2/5 xl:w-1/3 flex items-center justify-center p-6 lg:p-10 z-30 bg-[#0e1511]/95">
             <Suspense fallback={<div className="text-primary text-sm font-bold">Initializing...</div>}>
               <LoginCardContent />
             </Suspense>
